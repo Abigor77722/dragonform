@@ -1,0 +1,38 @@
+{
+  "key.categories.dragonform": "Dragon Form",
+  "key.dragonform.form": "Сменить форму (человек / получеловек / дракон)",
+  "key.dragonform.primary": "Основная магия",
+  "key.dragonform.special": "Особая магия",
+  "key.dragonform.customize": "Открыть кастомизацию",
+
+  "form.dragonform.human": "Человек",
+  "form.dragonform.hybrid": "Полудракон",
+  "form.dragonform.dragon": "Дракон",
+
+  "element.dragonform.fire": "Огонь",
+  "element.dragonform.poison": "Яд",
+  "element.dragonform.lightning": "Молния",
+  "element.dragonform.light": "Свет",
+  "element.dragonform.darkness": "Тьма",
+
+  "style.dragonform.0": "Нет",
+  "style.dragonform.1": "Малые",
+  "style.dragonform.2": "Большие",
+
+  "gui.dragonform.title": "Кастомизация дракона",
+  "gui.dragonform.form": "Форма: %s",
+  "gui.dragonform.element": "Стихия: %s",
+  "gui.dragonform.horns": "Рога: %s",
+  "gui.dragonform.wings": "Крылья: %s",
+  "gui.dragonform.tail": "Хвост: %s",
+  "gui.dragonform.size": "Размер",
+  "gui.dragonform.primary": "Чешуя %s",
+  "gui.dragonform.secondary": "Рога/перепонки %s",
+  "gui.dragonform.reset": "Цвета стихии",
+  "gui.dragonform.done": "Готово",
+  "gui.dragonform.hint": "G форма  |  R основная магия  |  V особая магия  |  K это меню",
+
+  "msg.dragonform.form_changed": "Форма: %s",
+  "msg.dragonform.need_form": "Магия доступна только в форме полудракона или дракона (G)",
+  "msg.dragonform.cooldown": "Перезарядка: %s с"
+}

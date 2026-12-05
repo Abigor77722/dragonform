@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "dragonform"
+version = "1.0.0"
+displayName = "Dragon Form"
+description = '''
+Превращайся в дракона или получеловека-полудракона.
+Пять стихий (огонь, яд, молния, свет, тьма) с магией и полная кастомизация внешности.
+'''
+
+[[dependencies.dragonform]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dragonform]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"

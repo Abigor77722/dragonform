@@ -1,0 +1,38 @@
+{
+  "key.categories.dragonform": "Dragon Form",
+  "key.dragonform.form": "Change form (human / hybrid / dragon)",
+  "key.dragonform.primary": "Primary magic",
+  "key.dragonform.special": "Special magic",
+  "key.dragonform.customize": "Open customization",
+
+  "form.dragonform.human": "Human",
+  "form.dragonform.hybrid": "Half-dragon",
+  "form.dragonform.dragon": "Dragon",
+
+  "element.dragonform.fire": "Fire",
+  "element.dragonform.poison": "Poison",
+  "element.dragonform.lightning": "Lightning",
+  "element.dragonform.light": "Light",
+  "element.dragonform.darkness": "Darkness",
+
+  "style.dragonform.0": "None",
+  "style.dragonform.1": "Small",
+  "style.dragonform.2": "Large",
+
+  "gui.dragonform.title": "Dragon customization",
+  "gui.dragonform.form": "Form: %s",
+  "gui.dragonform.element": "Element: %s",
+  "gui.dragonform.horns": "Horns: %s",
+  "gui.dragonform.wings": "Wings: %s",
+  "gui.dragonform.tail": "Tail: %s",
+  "gui.dragonform.size": "Size",
+  "gui.dragonform.primary": "Scales %s",
+  "gui.dragonform.secondary": "Horns/membrane %s",
+  "gui.dragonform.reset": "Element colors",
+  "gui.dragonform.done": "Done",
+  "gui.dragonform.hint": "G form  |  R primary magic  |  V special magic  |  K this menu",
+
+  "msg.dragonform.form_changed": "Form: %s",
+  "msg.dragonform.need_form": "Magic is only available in half-dragon or dragon form (G)",
+  "msg.dragonform.cooldown": "Recharging: %s s"
+}
