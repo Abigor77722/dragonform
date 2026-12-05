@@ -56,8 +56,7 @@ public final class FormManager {
 
         ServerLevel level = player.serverLevel();
         level.playSound(null, player.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.8f, 1.2f);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + player.getBbHeight() / 2,
-                player.getZ(), 30, 0.6, 0.8, 0.6, 0.02);
+        Spells.transformBurst(player);
         player.displayClientMessage(Component.translatable("msg.dragonform.form_changed",
                 Component.translatable("form.dragonform." + next.name().toLowerCase(Locale.ROOT))), true);
     }

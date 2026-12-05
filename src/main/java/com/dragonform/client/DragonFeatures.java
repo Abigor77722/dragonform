@@ -15,17 +15,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Рога, крылья и хвост дракона. Все части — прямоугольники, окрашиваемые в цвета игрока.
- * Координаты заданы относительно головы (рога) или туловища (крылья, хвост).
+ * Рога, уши-плавники, морда, шипы, крылья и хвост дракона.
+ * Части головы заданы относительно головы, остальные относительно туловища.
+ * Крылья делятся на два «дерева» с одинаковой иерархией: кости (основной цвет)
+ * и перепонки (дополнительный цвет). Анимация применяется к обоим одинаково.
  */
 public final class DragonFeatures {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(DragonFormMod.id("features"), "main");
     public static final ResourceLocation TEXTURE = DragonFormMod.id("textures/entity/scales.png");
+    public static final ResourceLocation GLOW = DragonFormMod.id("textures/entity/glow.png");
 
-    // Индекс = стиль (0 = нет).
+    /** Стиль крыла: {плечо, предплечье, высота перепонки у плеча, три высоты между пальцами}. */
+    private static final float[][] WING = {
+            {},
+            {5f, 10f, 6f, 8f, 7f, 4.5f},
+            {9f, 17f, 12f, 16f, 14f, 9f}
+    };
     private static final String[][] HORNS = {{}, {"horn1_l", "horn1_r"}, {"horn2_l", "horn2_r"}};
-    private static final String[][] WING_BONES = {{}, {"w1_bl", "w1_br"}, {"w2_bl", "w2_br"}};
-    private static final String[][] WING_MEMBRANES = {{}, {"w1_ml", "w1_mr"}, {"w2_ml", "w2_mr"}};
     private static final String[][] TAIL = {{}, {"tail1"}, {"tail2a"}};
 
     private final ModelPart root;
@@ -34,71 +40,167 @@ public final class DragonFeatures {
         this.root = root;
     }
 
+    // ------------------------------------------------------------------ модель
+
     public static LayerDefinition createLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition r = mesh.getRoot();
 
-        // ---- рога (ось — верхушка головы)
-        r.addOrReplaceChild("horn1_l", CubeListBuilder.create().texOffs(0, 0).addBox(-1f, -4f, -1f, 2f, 4f, 2f),
-                PartPose.offsetAndRotation(2.5f, -8f, -1f, -0.35f, 0f, 0.2f));
-        r.addOrReplaceChild("horn1_r", CubeListBuilder.create().texOffs(0, 0).addBox(-1f, -4f, -1f, 2f, 4f, 2f),
-                PartPose.offsetAndRotation(-2.5f, -8f, -1f, -0.35f, 0f, -0.2f));
+        // --- рога (ось — верхушка головы). Тянутся вверх и назад.
+        r.addOrReplaceChild("horn1_l", CubeListBuilder.create().texOffs(0, 0).addBox(-1.3f, -5f, -1.3f, 2.6f, 5f, 2.6f),
+                PartPose.offsetAndRotation(2.6f, -7.6f, -0.5f, -0.5f, 0f, 0.25f));
+        r.addOrReplaceChild("horn1_r", CubeListBuilder.create().texOffs(0, 0).addBox(-1.3f, -5f, -1.3f, 2.6f, 5f, 2.6f),
+                PartPose.offsetAndRotation(-2.6f, -7.6f, -0.5f, -0.5f, 0f, -0.25f));
 
         for (int side : new int[]{1, -1}) {
             PartDefinition horn = r.addOrReplaceChild(side > 0 ? "horn2_l" : "horn2_r",
-                    CubeListBuilder.create().texOffs(0, 0).addBox(-1.2f, -8f, -1.2f, 2.4f, 8f, 2.4f),
-                    PartPose.offsetAndRotation(2.8f * side, -7.5f, -0.5f, -1.0f, 0f, 0.25f * side));
-            horn.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(0, 0).addBox(-0.8f, -5f, -0.8f, 1.6f, 5f, 1.6f),
-                    PartPose.offsetAndRotation(0f, -8f, 0f, -0.5f, 0f, 0f));
+                    CubeListBuilder.create().texOffs(0, 0).addBox(-1.6f, -7f, -1.6f, 3.2f, 7f, 3.2f),
+                    PartPose.offsetAndRotation(2.8f * side, -7.5f, 0f, -0.9f, 0f, 0.35f * side));
+            PartDefinition mid = horn.addOrReplaceChild("mid",
+                    CubeListBuilder.create().texOffs(0, 0).addBox(-1.1f, -6f, -1.1f, 2.2f, 6f, 2.2f),
+                    PartPose.offsetAndRotation(0f, -7f, 0f, -0.45f, 0f, 0f));
+            mid.addOrReplaceChild("tip",
+                    CubeListBuilder.create().texOffs(0, 0).addBox(-0.6f, -4.5f, -0.6f, 1.2f, 4.5f, 1.2f),
+                    PartPose.offsetAndRotation(0f, -6f, 0f, -0.5f, 0f, 0f));
         }
 
-        // ---- крылья (ось — верх спины)
-        wing(r, "w1_b", "w1_m", 10f, 2f, 9f, 7f);
-        wing(r, "w2_b", "w2_m", 22f, 2.4f, 21f, 16f);
+        // --- уши-плавники
+        r.addOrReplaceChild("fin_l", CubeListBuilder.create().texOffs(0, 0).addBox(0f, -2f, -0.25f, 5f, 4f, 0.5f),
+                PartPose.offsetAndRotation(4f, -4f, 1f, 0f, -0.6f, 0f));
+        r.addOrReplaceChild("fin_r", CubeListBuilder.create().texOffs(0, 0).addBox(-5f, -2f, -0.25f, 5f, 4f, 0.5f),
+                PartPose.offsetAndRotation(-4f, -4f, 1f, 0f, 0.6f, 0f));
 
-        // ---- хвост (ось — низ спины)
-        r.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(0, 0).addBox(-1.5f, -1.5f, 0f, 3f, 3f, 10f),
+        // --- морда (только форма «дракон»)
+        r.addOrReplaceChild("snout", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-2.4f, -4.3f, -8.4f, 4.8f, 2.6f, 4.4f)
+                        .addBox(-1.7f, -4.9f, -8.0f, 0.9f, 0.7f, 0.9f)
+                        .addBox(0.8f, -4.9f, -8.0f, 0.9f, 0.7f, 0.9f),
+                PartPose.ZERO);
+        r.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.9f, -1.7f, -7.4f, 3.8f, 1.0f, 3.4f),
+                PartPose.ZERO);
+        r.addOrReplaceChild("teeth", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-2.0f, -1.8f, -8.0f, 0.6f, 1.1f, 0.6f)
+                        .addBox(1.4f, -1.8f, -8.0f, 0.6f, 1.1f, 0.6f)
+                        .addBox(-2.5f, -1.8f, -6.4f, 0.5f, 1.0f, 0.5f)
+                        .addBox(2.0f, -1.8f, -6.4f, 0.5f, 1.0f, 0.5f),
+                PartPose.ZERO);
+
+        // --- шипы вдоль спины
+        CubeListBuilder spikes = CubeListBuilder.create().texOffs(0, 0);
+        for (int i = 0; i < 5; i++) {
+            spikes.addBox(-0.6f, 0.6f + i * 2.4f, 2f, 1.2f, 1.8f, 2.6f - i * 0.35f);
+        }
+        r.addOrReplaceChild("spikes", spikes, PartPose.ZERO);
+
+        // --- хвост (ось — низ спины)
+        r.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.6f, -1.6f, 0f, 3.2f, 3.2f, 11f),
                 PartPose.offsetAndRotation(0f, 10f, 2f, -0.35f, 0f, 0f));
 
-        PartDefinition a = r.addOrReplaceChild("tail2a", CubeListBuilder.create().texOffs(0, 0).addBox(-2f, -2f, 0f, 4f, 4f, 8f),
+        PartDefinition a = r.addOrReplaceChild("tail2a", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-2.2f, -2.2f, 0f, 4.4f, 4.4f, 8f)
+                        .addBox(-0.6f, -3.6f, 1f, 1.2f, 1.5f, 3.5f),
                 PartPose.offsetAndRotation(0f, 10f, 1.5f, -0.25f, 0f, 0f));
-        PartDefinition b = a.addOrReplaceChild("tail2b", CubeListBuilder.create().texOffs(0, 0).addBox(-1.5f, -1.5f, 0f, 3f, 3f, 8f),
+        PartDefinition b = a.addOrReplaceChild("tail2b", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.7f, -1.7f, 0f, 3.4f, 3.4f, 8f)
+                        .addBox(-0.5f, -3.0f, 1f, 1.0f, 1.3f, 3.0f),
                 PartPose.offsetAndRotation(0f, 0f, 8f, 0.1f, 0f, 0f));
-        PartDefinition c = b.addOrReplaceChild("tail2c", CubeListBuilder.create().texOffs(0, 0).addBox(-1f, -1f, 0f, 2f, 2f, 8f),
+        PartDefinition c = b.addOrReplaceChild("tail2c", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.2f, -1.2f, 0f, 2.4f, 2.4f, 8f),
                 PartPose.offset(0f, 0f, 8f));
-        c.addOrReplaceChild("tail2tip", CubeListBuilder.create().texOffs(0, 0).addBox(-2.5f, -0.5f, 0f, 5f, 1f, 4f),
+        c.addOrReplaceChild("tail2tip", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-3f, -0.5f, 0f, 6f, 1f, 5f),
                 PartPose.offset(0f, 0f, 8f));
+
+        // --- крылья
+        for (int style = 1; style <= 2; style++) {
+            buildWing(r, "w" + style + "b", style, false);
+            buildWing(r, "w" + style + "m", style, true);
+        }
 
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    /** Пара крыльев: кость (с цветом основного) и перепонка (с дополнительным). */
-    private static void wing(PartDefinition r, String bone, String membrane, float length, float thickness,
-                             float membraneLength, float membraneHeight) {
-        float h = thickness / 2f;
-        r.addOrReplaceChild(bone + "l", CubeListBuilder.create().texOffs(0, 0).addBox(0f, -h, -h, length, thickness, thickness),
-                PartPose.offset(3f, 2f, 2f));
-        r.addOrReplaceChild(bone + "r", CubeListBuilder.create().texOffs(0, 0).addBox(-length, -h, -h, length, thickness, thickness),
-                PartPose.offset(-3f, 2f, 2f));
-        r.addOrReplaceChild(membrane + "l", CubeListBuilder.create().texOffs(0, 0).addBox(0.5f, h, -0.25f, membraneLength, membraneHeight, 0.5f),
-                PartPose.offset(3f, 2f, 2f));
-        r.addOrReplaceChild(membrane + "r", CubeListBuilder.create().texOffs(0, 0).addBox(-membraneLength - 0.5f, h, -0.25f, membraneLength, membraneHeight, 0.5f),
-                PartPose.offset(-3f, 2f, 2f));
+    /**
+     * Одно крыло (обе стороны). membrane=false: кости, true: перепонки.
+     * Плечо крепится к спине, предплечье к плечу. На предплечье веером расходятся «пальцы».
+     */
+    private static void buildWing(PartDefinition root, String name, int style, boolean membrane) {
+        float[] w = WING[style];
+        float arm = w[0];
+        float fore = w[1];
+
+        for (int side = 0; side < 2; side++) {
+            float s = side == 0 ? 1f : -1f;
+            String sfx = side == 0 ? "_l" : "_r";
+
+            CubeListBuilder armCubes = CubeListBuilder.create().texOffs(0, 0);
+            if (!membrane) {
+                addX(armCubes, s, 0f, arm, -1.1f, 2.2f, -1.1f, 2.2f);
+            } else {
+                addX(armCubes, s, 0.4f, arm, 1.1f, w[2], -0.25f, 0.5f);
+            }
+            PartDefinition armPart = root.addOrReplaceChild(name + "_arm" + sfx, armCubes,
+                    PartPose.offset(3f * s, 2f, 2f));
+
+            CubeListBuilder foreCubes = CubeListBuilder.create().texOffs(0, 0);
+            float third = fore / 3f;
+            if (!membrane) {
+                addX(foreCubes, s, 0f, fore, -0.9f, 1.8f, -0.9f, 1.8f);
+                // три «пальца» — косые косточки, уходящие вниз и к краю
+                for (int i = 0; i < 3; i++) {
+                    float x = third * (i + 1) - 0.8f;
+                    float len = w[3 + i] + 1.2f;
+                    int steps = 5;
+                    float seg = len / steps;
+                    for (int j = 0; j < steps; j++) {
+                        float shift = j * 0.45f;
+                        addX(foreCubes, s, x + shift, x + shift + 0.9f, 0.8f + j * seg, seg + 0.15f, -0.5f, 1f);
+                    }
+                }
+            } else {
+                for (int i = 0; i < 3; i++) {
+                    addX(foreCubes, s, third * i, third * (i + 1), 1.0f, w[3 + i], -0.25f, 0.5f);
+                }
+            }
+            partChild(armPart, name + "_fore" + sfx, foreCubes, arm * s);
+        }
     }
+
+    private static void partChild(PartDefinition parent, String name, CubeListBuilder cubes, float x) {
+        parent.addOrReplaceChild(name, cubes, PartPose.offset(x, 0f, 0f));
+    }
+
+    /** Добавляет куб вдоль оси X: слева (s>0) от x0 до x1, справа зеркально. */
+    private static void addX(CubeListBuilder b, float s, float x0, float x1, float y, float h, float z, float d) {
+        if (s > 0) {
+            b.addBox(x0, y, z, x1 - x0, h, d);
+        } else {
+            b.addBox(-x1, y, z, x1 - x0, h, d);
+        }
+    }
+
+    // ---------------------------------------------------------------- анимация
 
     /** Взмахи крыльев и покачивание хвоста. */
     public void animate(float age, boolean airborne, int wingStyle, int tailStyle) {
         if (wingStyle > 0) {
-            float rest = airborne ? -0.2f : 0.8f;
-            float flap = airborne ? Mth.sin(age * 0.6f) * 0.7f : Mth.sin(age * 0.1f) * 0.06f;
-            float z = rest + flap;
-            for (String[] names : new String[][]{WING_BONES[wingStyle], WING_MEMBRANES[wingStyle]}) {
-                ModelPart left = root.getChild(names[0]);
-                ModelPart right = root.getChild(names[1]);
-                left.zRot = z;
-                right.zRot = -z;
-                left.yRot = -0.4f;
-                right.yRot = 0.4f;
+            float flap = Mth.sin(age * 0.5f);
+            // В полёте крылья широко раскинуты и машут, на земле приподняты и чуть дышат.
+            float armZ = airborne ? -0.12f + flap * 0.6f : -0.5f + Mth.sin(age * 0.07f) * 0.05f;
+            float foreZ = airborne ? 0.12f + Mth.sin(age * 0.5f - 1.0f) * 0.4f : 0.3f;
+            float sweep = airborne ? -0.25f : -0.45f;
+            for (String prefix : new String[]{"w" + wingStyle + "b", "w" + wingStyle + "m"}) {
+                for (int side = 0; side < 2; side++) {
+                    float s = side == 0 ? 1f : -1f;
+                    String sfx = side == 0 ? "_l" : "_r";
+                    ModelPart arm = root.getChild(prefix + "_arm" + sfx);
+                    ModelPart fore = arm.getChild(prefix + "_fore" + sfx);
+                    arm.zRot = armZ * s;
+                    arm.yRot = sweep * s;
+                    fore.zRot = foreZ * s;
+                }
             }
         }
         if (tailStyle == 1) {
@@ -113,16 +215,38 @@ public final class DragonFeatures {
         }
     }
 
+    // ------------------------------------------------------------------ рендер
+
     public void renderHorns(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
         renderAll(HORNS[style], pose, buffer, light, color);
     }
 
+    public void renderFins(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(new String[]{"fin_l", "fin_r"}, pose, buffer, light, color);
+    }
+
+    public void renderSnout(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(new String[]{"snout", "jaw"}, pose, buffer, light, color);
+    }
+
+    public void renderTeeth(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(new String[]{"teeth"}, pose, buffer, light, color);
+    }
+
+    public void renderSpikes(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(new String[]{"spikes"}, pose, buffer, light, color);
+    }
+
     public void renderWingBones(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
-        renderAll(WING_BONES[style], pose, buffer, light, color);
+        if (style > 0) {
+            renderAll(new String[]{"w" + style + "b_arm_l", "w" + style + "b_arm_r"}, pose, buffer, light, color);
+        }
     }
 
     public void renderWingMembranes(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
-        renderAll(WING_MEMBRANES[style], pose, buffer, light, color);
+        if (style > 0) {
+            renderAll(new String[]{"w" + style + "m_arm_l", "w" + style + "m_arm_r"}, pose, buffer, light, color);
+        }
     }
 
     public void renderTail(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {

@@ -58,6 +58,7 @@ public final class ServerEvents {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Spells.tick(player);
         DragonData data = FormManager.get(player);
         Form form = data.formEnum();
         if (form == Form.HUMAN) return;
@@ -65,6 +66,9 @@ public final class ServerEvents {
         FormManager.ensureFlight(player, form);
         if (player.tickCount % 20 == 0) {
             FormManager.passives(player, data);
+        }
+        if (player.tickCount % 3 == 0) {
+            Spells.aura(player, data);
         }
     }
 
