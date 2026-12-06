@@ -18,6 +18,10 @@ import java.util.function.DoubleConsumer;
 
 /** Экран настройки дракона (клавиша K). Изменения применяются сразу, как только отпущена кнопка или ползунок. */
 public class CustomizeScreen extends Screen {
+    private static final int[] EYE_COLORS = {
+            0xC040FF, 0xFF3030, 0xFFD030, 0x40FF60, 0x40D0FF, 0xFFFFFF, 0xFF8030, 0xFF60C0
+    };
+
     private DragonData data;
 
     public CustomizeScreen() {
@@ -69,7 +73,7 @@ public class CustomizeScreen extends Screen {
                 DragonData.MIN_SIZE, DragonData.MAX_SIZE, data.size(), false,
                 v -> data = data.withSize((float) v), this::send));
 
-        // Цвета: слева основной, справа дополнительный
+        // Цвета: слева основной (тело), справа дополнительный (пятна, перепонки)
         y += 28;
         String[] channels = {"R", "G", "B"};
         int[] shifts = {16, 8, 0};
@@ -86,16 +90,24 @@ public class CustomizeScreen extends Screen {
             y += 22;
         }
 
-        // Сброс цветов и выход
+        // Цвет глаз и сброс цветов
         y += 6;
+        addRenderableWidget(Button.builder(eyesLabel(), b -> {
+            data = data.withEyes(nextEyeColor(data.eyes()));
+            b.setMessage(eyesLabel());
+            send();
+        }).bounds(left, y, w, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.dragonform.reset"), b -> {
             Element e = data.elementEnum();
-            data = data.withColors(e.primary, e.secondary);
+            data = data.withColors(e.primary, e.secondary).withEyes(e.eyes);
             send();
             rebuildWidgets();
-        }).bounds(left, y, w, 20).build());
+        }).bounds(right, y, w, 20).build());
+
+        // Выход
+        y += 22;
         addRenderableWidget(Button.builder(Component.translatable("gui.dragonform.done"), b -> onClose())
-                .bounds(right, y, w, 20).build());
+                .bounds(left, y, w * 2 + 10, 20).build());
     }
 
     private Component formLabel() {
@@ -108,8 +120,22 @@ public class CustomizeScreen extends Screen {
                 Component.translatable("element.dragonform." + data.elementEnum().id));
     }
 
+    private Component eyesLabel() {
+        int color = data.eyes();
+        return Component.translatable("gui.dragonform.eyes").withStyle(s -> s.withColor(color));
+    }
+
     private static Component styleLabel(String part, int style) {
         return Component.translatable("gui.dragonform." + part, Component.translatable("style.dragonform." + style));
+    }
+
+    private static int nextEyeColor(int current) {
+        for (int i = 0; i < EYE_COLORS.length; i++) {
+            if (EYE_COLORS[i] == (current & 0xFFFFFF)) {
+                return EYE_COLORS[(i + 1) % EYE_COLORS.length];
+            }
+        }
+        return EYE_COLORS[0];
     }
 
     private static int setChannel(int rgb, int shift, int value) {

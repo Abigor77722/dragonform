@@ -175,7 +175,7 @@ public final class Spells {
         Vec3 origin = mouth(p);
         Vec3 look = p.getLookAngle();
         double range = 9 * c.power + 2;
-        jet(level, origin, look, ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | d.primary()),
+        jet(level, origin, look, ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | d.secondary()),
                 6, 0.35, 0.13);
         jet(level, origin, look, ParticleTypes.ITEM_SLIME, 3, 0.30, 0.15);
         jet(level, origin, look, ParticleTypes.SNEEZE, 2, 0.25, 0.12);
@@ -308,7 +308,7 @@ public final class Spells {
         cloud.setParticle(dust(d, 1.6f));
         cloud.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
         level.addFreshEntity(cloud);
-        level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | d.primary()),
+        level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | d.secondary()),
                 t.x, t.y + 0.5, t.z, 40, 1.5, 0.6, 1.5, 0.05);
         sound(level, p, SoundEvents.ENDER_DRAGON_SHOOT, 0.7f);
     }
@@ -467,9 +467,9 @@ public final class Spells {
         return new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
     }
 
-    /** Пыль, плавно меняющая цвет с основного на дополнительный. */
+    /** Пыль, плавно меняющая цвет с цвета пятен на цвет глаз. */
     private static ParticleOptions dust(DragonData d, float size) {
-        return new DustColorTransitionOptions(rgb(d.primary()), rgb(d.secondary()), size);
+        return new DustColorTransitionOptions(rgb(d.secondary()), rgb(d.eyes()), size);
     }
 
     private static DamageSource magic(ServerPlayer p) {

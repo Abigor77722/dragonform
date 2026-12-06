@@ -16,11 +16,12 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 /**
- * Дорисовывает на модели игрока драконий облик.
- * Получеловек: полупрозрачная чешуя, рога, плавники, шипы, уменьшенные крылья и хвост.
- * Дракон: сплошная чешуя, морда с зубами, крупные крылья, светящиеся глаза и жилы.
+ * Дорисовывает на модели игрока драконий облик: тёмную чешую, цветные пятна, светящиеся глаза,
+ * корону рогов, шипы, крылья, хвост и когти. Форма «дракон» дополнительно получает морду и плавники
+ * и крупнее крылья.
  */
 public class DragonLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+    private static final int CLAW_COLOR = 0xFFEDE6DC;
     private static final int TEETH_COLOR = 0xFFF0E8D8;
 
     private final DragonFeatures features;
@@ -44,16 +45,16 @@ public class DragonLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<A
         int secondary = 0xFF000000 | data.secondary();
 
         if (!player.isInvisible()) {
-            // чешуя по всему телу
-            int scaleAlpha = dragon ? 255 : 165;
+            // 1. тёмная чешуя по всему телу
             VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(DragonFeatures.TEXTURE));
-            getParentModel().renderToBuffer(pose, skin, light, OverlayTexture.NO_OVERLAY, (scaleAlpha << 24) | data.primary());
-
-            // светящиеся глаза и жилы в дополнительном цвете
-            int glowAlpha = dragon ? 255 : 170;
+            getParentModel().renderToBuffer(pose, skin, light, OverlayTexture.NO_OVERLAY, primary);
+            // 2. цветные пятна поверх
+            VertexConsumer patches = buffers.getBuffer(RenderType.entityTranslucent(DragonFeatures.PATCHES));
+            getParentModel().renderToBuffer(pose, patches, light, OverlayTexture.NO_OVERLAY, secondary);
+            // 3. светящиеся глаза
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(DragonFeatures.GLOW));
             getParentModel().renderToBuffer(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    (glowAlpha << 24) | data.secondary());
+                    0xFF000000 | data.eyes());
         }
 
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonFeatures.TEXTURE));
@@ -63,24 +64,40 @@ public class DragonLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<A
         // --- голова
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
-        features.renderHorns(data.horns(), pose, solid, light, secondary);
-        features.renderFins(pose, solid, light, secondary);
+        if (data.horns() == 1) {
+            features.renderCrownBase(pose, solid, light, primary);
+            features.renderCrownTips(pose, solid, light, secondary);
+        } else if (data.horns() == 2) {
+            features.renderLongHorns(pose, solid, light, secondary);
+        }
         if (dragon) {
+            features.renderFins(pose, solid, light, secondary);
             features.renderSnout(pose, solid, light, primary);
             features.renderTeeth(pose, solid, light, TEETH_COLOR);
         }
         pose.popPose();
 
+        // --- когти
+        pose.pushPose();
+        getParentModel().rightLeg.translateAndRotate(pose);
+        features.renderClaws(pose, solid, light, CLAW_COLOR);
+        pose.popPose();
+        pose.pushPose();
+        getParentModel().leftLeg.translateAndRotate(pose);
+        features.renderClaws(pose, solid, light, CLAW_COLOR);
+        pose.popPose();
+
         // --- спина: шипы, хвост, крылья
-        float s = dragon ? 1.2f : 0.8f;
+        float s = dragon ? 1.2f : 1.0f;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
         pose.scale(s, s, s);
         features.renderSpikes(pose, solid, light, secondary);
         features.renderTail(data.tail(), pose, solid, light, primary);
+        features.renderTailAccents(data.tail(), pose, solid, light, secondary);
         features.renderWingBones(data.wings(), pose, solid, light, primary);
         VertexConsumer membrane = buffers.getBuffer(RenderType.entityTranslucent(DragonFeatures.TEXTURE));
-        features.renderWingMembranes(data.wings(), pose, membrane, light, (225 << 24) | data.secondary());
+        features.renderWingMembranes(data.wings(), pose, membrane, light, (235 << 24) | data.secondary());
         pose.popPose();
     }
 }

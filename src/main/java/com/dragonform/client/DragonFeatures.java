@@ -14,15 +14,19 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Рога, уши-плавники, морда, шипы, крылья и хвост дракона.
- * Части головы заданы относительно головы, остальные относительно туловища.
- * Крылья делятся на два «дерева» с одинаковой иерархией: кости (основной цвет)
- * и перепонки (дополнительный цвет). Анимация применяется к обоим одинаково.
+ * Корона рогов, шипы, морда, крылья, хвост и когти.
+ * Каждая двухцветная деталь (крылья, хвост, рога) делится на два «дерева» с одинаковой
+ * иерархией: основа (основной цвет) и акценты (дополнительный цвет).
+ * Анимация применяется к обоим одинаково.
  */
 public final class DragonFeatures {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(DragonFormMod.id("features"), "main");
     public static final ResourceLocation TEXTURE = DragonFormMod.id("textures/entity/scales.png");
+    public static final ResourceLocation PATCHES = DragonFormMod.id("textures/entity/patches.png");
     public static final ResourceLocation GLOW = DragonFormMod.id("textures/entity/glow.png");
 
     /** Стиль крыла: {плечо, предплечье, высота перепонки у плеча, три высоты между пальцами}. */
@@ -31,13 +35,39 @@ public final class DragonFeatures {
             {5f, 10f, 6f, 8f, 7f, 4.5f},
             {9f, 17f, 12f, 16f, 14f, 9f}
     };
-    private static final String[][] HORNS = {{}, {"horn1_l", "horn1_r"}, {"horn2_l", "horn2_r"}};
-    private static final String[][] TAIL = {{}, {"tail1"}, {"tail2a"}};
+
+    /** Корона: {x, y, z, поворот по Z, наклон по X, длина, толщина, длина кончика, симметрично}. */
+    private static final float[][] CROWN = {
+            {3.0f, -8f, 0f, 0.35f, -0.15f, 6.0f, 2.8f, 2.6f, 1},
+            {1.3f, -8f, -1.2f, 0.12f, -0.25f, 3.6f, 2.0f, 1.6f, 1},
+            {0f, -8f, 1.2f, 0f, 0.3f, 2.6f, 2.4f, 1.4f, 0},
+            {4.0f, -4.2f, 0.5f, 1.25f, 0f, 3.6f, 2.0f, 1.6f, 1},
+            {4.0f, -2.2f, 1.2f, 1.35f, 0.2f, 2.4f, 1.6f, 1.2f, 1}
+    };
+    private static final String[] CROWN_BASE = crownNames("crb");
+    private static final String[] CROWN_TIPS = crownNames("crt");
+
+    private static final String[] LONG_HORNS = {"horn2_l", "horn2_r"};
+    private static final String[][] TAIL_BASE = {{}, {"tb1"}, {"tb2a"}};
+    private static final String[][] TAIL_ACCENT = {{}, {"ts1"}, {"ts2a"}};
 
     private final ModelPart root;
 
     public DragonFeatures(ModelPart root) {
         this.root = root;
+    }
+
+    private static String[] crownNames(String prefix) {
+        List<String> out = new ArrayList<>();
+        for (int k = 0; k < CROWN.length; k++) {
+            if (CROWN[k][8] > 0.5f) {
+                out.add(prefix + k + "_l");
+                out.add(prefix + k + "_r");
+            } else {
+                out.add(prefix + k + "_c");
+            }
+        }
+        return out.toArray(new String[0]);
     }
 
     // ------------------------------------------------------------------ модель
@@ -46,12 +76,27 @@ public final class DragonFeatures {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition r = mesh.getRoot();
 
-        // --- рога (ось — верхушка головы). Тянутся вверх и назад.
-        r.addOrReplaceChild("horn1_l", CubeListBuilder.create().texOffs(0, 0).addBox(-1.3f, -5f, -1.3f, 2.6f, 5f, 2.6f),
-                PartPose.offsetAndRotation(2.6f, -7.6f, -0.5f, -0.5f, 0f, 0.25f));
-        r.addOrReplaceChild("horn1_r", CubeListBuilder.create().texOffs(0, 0).addBox(-1.3f, -5f, -1.3f, 2.6f, 5f, 2.6f),
-                PartPose.offsetAndRotation(-2.6f, -7.6f, -0.5f, -0.5f, 0f, -0.25f));
+        // --- корона рогов: основание тёмное, кончик цветной
+        for (int k = 0; k < CROWN.length; k++) {
+            float[] c = CROWN[k];
+            boolean symmetric = c[8] > 0.5f;
+            String[] sides = symmetric ? new String[]{"_l", "_r"} : new String[]{"_c"};
+            float len = c[5];
+            float wd = c[6];
+            float tip = c[7];
+            for (String sfx : sides) {
+                float s = sfx.equals("_r") ? -1f : 1f;
+                PartPose pose = PartPose.offsetAndRotation(c[0] * s, c[1], c[2], c[4], 0f, c[3] * s);
+                r.addOrReplaceChild("crb" + k + sfx, CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-wd / 2f, -len, -wd / 2f, wd, len, wd), pose);
+                PartDefinition tipRoot = r.addOrReplaceChild("crt" + k + sfx, CubeListBuilder.create(), pose);
+                tipRoot.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(0, 0)
+                                .addBox(-wd / 2f - 0.05f, -tip, -wd / 2f - 0.05f, wd + 0.1f, tip, wd + 0.1f),
+                        PartPose.offset(0f, -len, 0f));
+            }
+        }
 
+        // --- длинные изогнутые рога (стиль 2)
         for (int side : new int[]{1, -1}) {
             PartDefinition horn = r.addOrReplaceChild(side > 0 ? "horn2_l" : "horn2_r",
                     CubeListBuilder.create().texOffs(0, 0).addBox(-1.6f, -7f, -1.6f, 3.2f, 7f, 3.2f),
@@ -64,13 +109,13 @@ public final class DragonFeatures {
                     PartPose.offsetAndRotation(0f, -6f, 0f, -0.5f, 0f, 0f));
         }
 
-        // --- уши-плавники
+        // --- уши-плавники (форма «дракон»)
         r.addOrReplaceChild("fin_l", CubeListBuilder.create().texOffs(0, 0).addBox(0f, -2f, -0.25f, 5f, 4f, 0.5f),
                 PartPose.offsetAndRotation(4f, -4f, 1f, 0f, -0.6f, 0f));
         r.addOrReplaceChild("fin_r", CubeListBuilder.create().texOffs(0, 0).addBox(-5f, -2f, -0.25f, 5f, 4f, 0.5f),
                 PartPose.offsetAndRotation(-4f, -4f, 1f, 0f, 0.6f, 0f));
 
-        // --- морда (только форма «дракон»)
+        // --- морда (форма «дракон»)
         r.addOrReplaceChild("snout", CubeListBuilder.create().texOffs(0, 0)
                         .addBox(-2.4f, -4.3f, -8.4f, 4.8f, 2.6f, 4.4f)
                         .addBox(-1.7f, -4.9f, -8.0f, 0.9f, 0.7f, 0.9f)
@@ -93,25 +138,16 @@ public final class DragonFeatures {
         }
         r.addOrReplaceChild("spikes", spikes, PartPose.ZERO);
 
-        // --- хвост (ось — низ спины)
-        r.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-1.6f, -1.6f, 0f, 3.2f, 3.2f, 11f),
-                PartPose.offsetAndRotation(0f, 10f, 2f, -0.35f, 0f, 0f));
+        // --- когти на ногах (ось — бедро; низ ноги на y=12)
+        r.addOrReplaceChild("claws", CubeListBuilder.create().texOffs(0, 0)
+                        .addBox(-1.9f, 10.4f, -3.7f, 1.1f, 1.6f, 1.8f)
+                        .addBox(-0.55f, 10.4f, -3.7f, 1.1f, 1.6f, 1.8f)
+                        .addBox(0.8f, 10.4f, -3.7f, 1.1f, 1.6f, 1.8f),
+                PartPose.ZERO);
 
-        PartDefinition a = r.addOrReplaceChild("tail2a", CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-2.2f, -2.2f, 0f, 4.4f, 4.4f, 8f)
-                        .addBox(-0.6f, -3.6f, 1f, 1.2f, 1.5f, 3.5f),
-                PartPose.offsetAndRotation(0f, 10f, 1.5f, -0.25f, 0f, 0f));
-        PartDefinition b = a.addOrReplaceChild("tail2b", CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-1.7f, -1.7f, 0f, 3.4f, 3.4f, 8f)
-                        .addBox(-0.5f, -3.0f, 1f, 1.0f, 1.3f, 3.0f),
-                PartPose.offsetAndRotation(0f, 0f, 8f, 0.1f, 0f, 0f));
-        PartDefinition c = b.addOrReplaceChild("tail2c", CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-1.2f, -1.2f, 0f, 2.4f, 2.4f, 8f),
-                PartPose.offset(0f, 0f, 8f));
-        c.addOrReplaceChild("tail2tip", CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-3f, -0.5f, 0f, 6f, 1f, 5f),
-                PartPose.offset(0f, 0f, 8f));
+        // --- хвост
+        buildTail(r, "tb", false);
+        buildTail(r, "ts", true);
 
         // --- крылья
         for (int style = 1; style <= 2; style++) {
@@ -123,8 +159,45 @@ public final class DragonFeatures {
     }
 
     /**
-     * Одно крыло (обе стороны). membrane=false: кости, true: перепонки.
-     * Плечо крепится к спине, предплечье к плечу. На предплечье веером расходятся «пальцы».
+     * Хвост: стиль 1 — короткий, стиль 2 — длинный из четырёх сегментов, плавно загибающийся вверх.
+     * accents=false: сам хвост (основной цвет); true: шипы по хребту (дополнительный цвет).
+     */
+    private static void buildTail(PartDefinition r, String prefix, boolean accents) {
+        // короткий
+        CubeListBuilder shortTail = CubeListBuilder.create().texOffs(0, 0);
+        if (!accents) {
+            shortTail.addBox(-1.6f, -1.6f, 0f, 3.2f, 3.2f, 11f);
+        } else {
+            shortTail.addBox(-0.6f, -3.3f, 1f, 1.2f, 2.0f, 2.2f);
+            shortTail.addBox(-0.6f, -3.3f, 4.6f, 1.2f, 2.0f, 2.2f);
+            shortTail.addBox(-0.6f, -3.3f, 8.0f, 1.2f, 2.0f, 2.2f);
+        }
+        r.addOrReplaceChild(prefix + "1", shortTail, PartPose.offsetAndRotation(0f, 10f, 2f, -0.3f, 0f, 0f));
+
+        // длинный
+        float[] width = {4.4f, 3.8f, 3.2f, 2.4f};
+        float[] lean = {-0.12f, 0.22f, 0.28f, 0.34f};
+        float len = 8f;
+        PartDefinition parent = r;
+        for (int i = 0; i < 4; i++) {
+            CubeListBuilder cubes = CubeListBuilder.create().texOffs(0, 0);
+            float w = width[i];
+            if (!accents) {
+                cubes.addBox(-w / 2f, -w / 2f, 0f, w, w, len);
+            } else {
+                cubes.addBox(-0.6f, -w / 2f - 1.9f, 0.8f, 1.2f, 2.1f, 2.2f);
+                cubes.addBox(-0.6f, -w / 2f - 1.9f, 4.6f, 1.2f, 2.1f, 2.2f);
+            }
+            PartPose pose = i == 0
+                    ? PartPose.offsetAndRotation(0f, 10f, 1.8f, lean[0], 0f, 0f)
+                    : PartPose.offsetAndRotation(0f, 0f, len, lean[i], 0f, 0f);
+            parent = parent.addOrReplaceChild(prefix + "2" + (char) ('a' + i), cubes, pose);
+        }
+    }
+
+    /**
+     * Одно крыло (обе стороны). membrane=false: кости (основной цвет), true: перепонки (дополнительный).
+     * Плечо крепится к спине, предплечье к плечу, на предплечье веером расходятся «пальцы».
      */
     private static void buildWing(PartDefinition root, String name, int style, boolean membrane) {
         float[] w = WING[style];
@@ -148,7 +221,6 @@ public final class DragonFeatures {
             float third = fore / 3f;
             if (!membrane) {
                 addX(foreCubes, s, 0f, fore, -0.9f, 1.8f, -0.9f, 1.8f);
-                // три «пальца» — косые косточки, уходящие вниз и к краю
                 for (int i = 0; i < 3; i++) {
                     float x = third * (i + 1) - 0.8f;
                     float len = w[3 + i] + 1.2f;
@@ -164,12 +236,8 @@ public final class DragonFeatures {
                     addX(foreCubes, s, third * i, third * (i + 1), 1.0f, w[3 + i], -0.25f, 0.5f);
                 }
             }
-            partChild(armPart, name + "_fore" + sfx, foreCubes, arm * s);
+            armPart.addOrReplaceChild(name + "_fore" + sfx, foreCubes, PartPose.offset(arm * s, 0f, 0f));
         }
-    }
-
-    private static void partChild(PartDefinition parent, String name, CubeListBuilder cubes, float x) {
-        parent.addOrReplaceChild(name, cubes, PartPose.offset(x, 0f, 0f));
     }
 
     /** Добавляет куб вдоль оси X: слева (s>0) от x0 до x1, справа зеркально. */
@@ -204,21 +272,39 @@ public final class DragonFeatures {
             }
         }
         if (tailStyle == 1) {
-            root.getChild("tail1").yRot = Mth.sin(age * 0.12f) * 0.2f;
+            float y = Mth.sin(age * 0.12f) * 0.2f;
+            root.getChild("tb1").yRot = y;
+            root.getChild("ts1").yRot = y;
         } else if (tailStyle == 2) {
-            ModelPart a = root.getChild("tail2a");
-            ModelPart b = a.getChild("tail2b");
-            ModelPart c = b.getChild("tail2c");
-            a.yRot = Mth.sin(age * 0.12f) * 0.15f;
-            b.yRot = Mth.sin(age * 0.12f - 0.8f) * 0.25f;
-            c.yRot = Mth.sin(age * 0.12f - 1.6f) * 0.3f;
+            swish("tb2", age);
+            swish("ts2", age);
+        }
+    }
+
+    private void swish(String prefix, float age) {
+        ModelPart current = root.getChild(prefix + "a");
+        for (int i = 0; i < 4; i++) {
+            current.yRot = Mth.sin(age * 0.12f - i * 0.7f) * (0.12f + 0.05f * i);
+            if (i < 3) {
+                current = current.getChild(prefix + (char) ('b' + i));
+            }
         }
     }
 
     // ------------------------------------------------------------------ рендер
 
-    public void renderHorns(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
-        renderAll(HORNS[style], pose, buffer, light, color);
+    /** Основания рогов-короны (основной цвет). */
+    public void renderCrownBase(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(CROWN_BASE, pose, buffer, light, color);
+    }
+
+    /** Кончики рогов-короны (дополнительный цвет). */
+    public void renderCrownTips(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(CROWN_TIPS, pose, buffer, light, color);
+    }
+
+    public void renderLongHorns(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(LONG_HORNS, pose, buffer, light, color);
     }
 
     public void renderFins(PoseStack pose, VertexConsumer buffer, int light, int color) {
@@ -237,6 +323,10 @@ public final class DragonFeatures {
         renderAll(new String[]{"spikes"}, pose, buffer, light, color);
     }
 
+    public void renderClaws(PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(new String[]{"claws"}, pose, buffer, light, color);
+    }
+
     public void renderWingBones(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
         if (style > 0) {
             renderAll(new String[]{"w" + style + "b_arm_l", "w" + style + "b_arm_r"}, pose, buffer, light, color);
@@ -250,7 +340,11 @@ public final class DragonFeatures {
     }
 
     public void renderTail(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
-        renderAll(TAIL[style], pose, buffer, light, color);
+        renderAll(TAIL_BASE[style], pose, buffer, light, color);
+    }
+
+    public void renderTailAccents(int style, PoseStack pose, VertexConsumer buffer, int light, int color) {
+        renderAll(TAIL_ACCENT[style], pose, buffer, light, color);
     }
 
     private void renderAll(String[] names, PoseStack pose, VertexConsumer buffer, int light, int color) {
