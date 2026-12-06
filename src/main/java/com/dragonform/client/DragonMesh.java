@@ -92,7 +92,7 @@ public final class DragonMesh {
             } else if (j >= 5) {
                 float[] f = FEET[j - 5];
                 float d = (float) Math.hypot(x - f[0], z - f[1]);
-                wA[v] = smooth((HIP_Y - y) / 0.12f) * smooth((0.10f - d) / 0.05f);
+                wA[v] = smooth((HIP_Y - y) / 0.2f) * smooth((0.10f - d) / 0.05f);
             }
         }
         jit = new float[nq];

@@ -62,18 +62,18 @@ public final class DragonRenderer {
             float freq = v.y > 0.08 ? 0.5f : 0.36f;
             float amp = 1f - 0.7f * glide;
             float flap = Mth.sin(age * freq);
-            m.wingFlap = (-0.15f - 0.45f * (1f + flap)) * amp - 0.05f;
-            m.wingElbow = -0.5f * Mth.sin(age * freq - 0.9f) * amp;
+            m.wingFlap = (0.1f + 0.5f * flap) * amp;
+            m.wingElbow = -0.3f * Mth.sin(age * freq - 0.9f) * amp;
             m.wingSweep = -0.3f;
             bob = Mth.sin(age * 0.15f) * 0.01f;
             for (int i = 0; i < 4; i++) {
-                m.legSwing[i] = 0.7f + Mth.sin(age * 0.12f + i) * 0.06f;
-                m.legLift[i] = 0.06f;
+                m.legSwing[i] = 0.35f + Mth.sin(age * 0.12f + i) * 0.05f;
+                m.legLift[i] = 0.04f;
             }
             m.neckPitch = -bodyPitch * 0.7f + headPitch * Mth.DEG_TO_RAD * 0.4f;
             bodyRoll = Mth.sin(age * freq) * 0.03f * amp;
         } else {
-            float amp = Mth.clamp(moving * (sprint ? 1.6f : 1.2f), 0f, sprint ? 0.85f : 0.55f);
+            float amp = Mth.clamp(moving * (sprint ? 1.4f : 1.0f), 0f, sprint ? 0.6f : 0.4f);
             // ползущий шаг: лапы поднимаются по очереди (передняя, правая, задняя, левая)
             float[] offs = {0f, Mth.PI * 1.5f, Mth.PI * 0.5f, Mth.PI};
             for (int i = 0; i < 4; i++) {
