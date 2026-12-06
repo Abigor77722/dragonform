@@ -51,53 +51,66 @@ public final class DragonRenderer {
 
         m.resetPose();
         float bodyPitch = 0f;
+        float bodyRoll = 0f;
+        float bodyYawSway = 0f;
         float bob = 0f;
-        float phase = limbPos * 0.9f;
+        float phase = limbPos * 0.7f;
+        float idle = Mth.sin(age * 0.06f);
         if (airborne) {
             float glide = (float) Mth.clamp((hSpeed - 0.25) * 4.0, 0.0, 1.0);
             bodyPitch = (float) Mth.clamp(hSpeed * 1.1 - v.y * 0.7, -0.45, 0.8);
             float freq = v.y > 0.08 ? 0.5f : 0.36f;
             float amp = 1f - 0.7f * glide;
             float flap = Mth.sin(age * freq);
-            m.wingFlap = -(0.45f + 0.45f * flap) * amp - 0.1f;
+            m.wingFlap = (-0.15f - 0.45f * (1f + flap)) * amp - 0.05f;
             m.wingElbow = -0.5f * Mth.sin(age * freq - 0.9f) * amp;
-            m.wingSweep = 0.1f;
+            m.wingSweep = -0.3f;
             bob = Mth.sin(age * 0.15f) * 0.01f;
             for (int i = 0; i < 4; i++) {
-                m.legSwing[i] = 0.75f + Mth.sin(age * 0.12f + i) * 0.06f;
-                m.legLift[i] = 0.05f;
+                m.legSwing[i] = 0.7f + Mth.sin(age * 0.12f + i) * 0.06f;
+                m.legLift[i] = 0.06f;
             }
+            m.neckPitch = -bodyPitch * 0.7f + headPitch * Mth.DEG_TO_RAD * 0.4f;
+            bodyRoll = Mth.sin(age * freq) * 0.03f * amp;
         } else {
-            float amp = Mth.clamp(moving * 1.3f, 0f, sprint ? 0.9f : 0.7f);
+            float amp = Mth.clamp(moving * (sprint ? 1.6f : 1.2f), 0f, sprint ? 0.85f : 0.55f);
+            // ползущий шаг: лапы поднимаются по очереди (передняя, правая, задняя, левая)
+            float[] offs = {0f, Mth.PI * 1.5f, Mth.PI * 0.5f, Mth.PI};
             for (int i = 0; i < 4; i++) {
-                float ph = phase + (i == 0 || i == 3 ? 0f : Mth.PI);
+                float ph = phase + offs[i];
                 m.legSwing[i] = amp * Mth.sin(ph);
-                m.legLift[i] = 0.05f * moving * Math.max(0f, Mth.cos(ph));
+                m.legLift[i] = (sprint ? 0.07f : 0.05f) * moving * Math.max(0f, Mth.cos(ph));
             }
-            bob = Mth.sin(phase * 2f) * 0.006f * moving;
+            bob = Mth.sin(phase * 2f) * (sprint ? 0.012f : 0.008f) * moving;
+            bodyRoll = Mth.sin(phase) * (sprint ? 0.05f : 0.035f) * moving;
+            bodyYawSway = Mth.sin(phase + 1f) * 0.04f * moving;
             if (sprint && moving > 0.5f) {
-                bodyPitch = 0.08f;
-                m.wingFlap = -0.45f;
+                bodyPitch = 0.14f;
+                m.wingFlap = -0.5f + Mth.sin(phase * 2f) * 0.1f;
                 m.wingSweep = 0.35f;
-                m.wingElbow = -0.2f;
+                m.wingElbow = 0.25f;
             } else {
-                m.wingFlap = Mth.sin(age * 0.07f) * 0.04f;
-                m.wingElbow = Mth.sin(age * 0.07f + 1f) * 0.05f;
+                m.wingFlap = idle * 0.05f - 0.12f * moving + Mth.sin(phase * 2f) * 0.05f * moving;
+                m.wingElbow = Mth.sin(age * 0.06f + 1f) * 0.06f;
+                m.wingSweep = 0.05f * moving;
             }
+            m.neckPitch = headPitch * Mth.DEG_TO_RAD * 0.45f - bodyPitch * 0.5f + idle * 0.03f
+                    + Mth.sin(phase * 2f + 0.8f) * 0.07f * moving + (sprint ? 0.1f * moving : 0f);
         }
-        m.neckPitch = headPitch * Mth.DEG_TO_RAD * 0.45f - bodyPitch * 0.5f + Mth.sin(age * 0.06f) * 0.03f;
-        m.neckYaw = -netHeadYaw * Mth.DEG_TO_RAD * 0.8f;
-        m.tailAmp = 0.10f + 0.12f * moving;
-        m.tailPhase = age * 0.1f;
+        m.neckYaw = -netHeadYaw * Mth.DEG_TO_RAD * 0.8f - bodyYawSway * 1.5f;
+        m.tailAmp = 0.10f + 0.16f * moving;
+        m.tailPhase = age * 0.1f + phase * moving * 2f;
         m.pose();
 
         ps.pushPose();
-        float s = player.getScale() * 2.2f;
+        float s = player.getScale() * 2.4f;
         ps.scale(s, s, s);
         ps.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         ps.translate(0f, bob, 0f);
         ps.translate(0f, 0.3f, 0f);
         ps.mulPose(Axis.XP.rotation(bodyPitch));
+        ps.mulPose(Axis.ZP.rotation(bodyRoll));
+        ps.mulPose(Axis.YP.rotation(bodyYawSway));
         ps.translate(0f, -0.3f, 0f);
 
         if (!player.isInvisible()) {
