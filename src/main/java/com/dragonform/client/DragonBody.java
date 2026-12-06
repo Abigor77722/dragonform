@@ -49,9 +49,9 @@ public final class DragonBody {
     };
 
     // крыло: длина плеча и предплечья и высоты перепонки (у плеча и три между пальцами)
-    private static final float ARM = 10f;
-    private static final float FORE = 18f;
-    private static final float[] WING_H = {13f, 17f, 15f, 10f};
+    private static final float ARM = 11f;
+    private static final float FORE = 22f;
+    private static final float[] WING_H = {15f, 21f, 18f, 12f};
 
     private static int uvCounter;
 
@@ -178,7 +178,7 @@ public final class DragonBody {
         CubeListBuilder spikes = cb();
         for (int i = 0; i < 6; i++) {
             float z = -9f + i * 3.7f;
-            float h = 3.0f - Math.abs(i - 2) * 0.25f;
+            float h = 5.4f - Math.abs(i - 2) * 0.5f;
             spikes.addBox(-0.9f, -6.8f - h, z, 1.8f, h + 0.4f, 2.4f);
         }
         Node body = top.child("body", PartPose.offset(0f, 9f, 0f),
@@ -196,7 +196,7 @@ public final class DragonBody {
                     : PartPose.offsetAndRotation(0f, 0f, -6f, neckRot[i], 0f, 0f);
             prev = prev.child("n" + i, pose,
                     box(-w / 2f, -w / 2f, -6.4f, w, w, 6.4f),
-                    box(-0.8f, -w / 2f - 2.4f, -5f, 1.6f, 2.8f, 2.6f));
+                    box(-1.1f, -w / 2f - 4.2f, -5.5f, 2.2f, 4.6f, 3.2f));
         }
 
         CubeListBuilder teeth = cb()
@@ -245,8 +245,8 @@ public final class DragonBody {
                     : PartPose.offsetAndRotation(0f, 0f, segLen, 0.14f, 0f, 0f);
             prev = prev.child("t" + i, pose,
                     box(-w / 2f, -w / 2f, 0f, w, w, segLen + 0.4f),
-                    cb().addBox(-0.7f, -w / 2f - 2.3f, 0.6f, 1.4f, 2.6f, 2.4f)
-                            .addBox(-0.7f, -w / 2f - 2.0f, 4.0f, 1.4f, 2.3f, 2.2f));
+                    cb().addBox(-1.0f, -w / 2f - 4.2f, 0.4f, 2.0f, 4.6f, 2.6f)
+                            .addBox(-1.0f, -w / 2f - 3.6f, 3.9f, 2.0f, 4.0f, 2.4f));
         }
 
         // ---- ноги: бедро, голень, стопа с когтями
@@ -255,7 +255,7 @@ public final class DragonBody {
         for (int i = 0; i < 4; i++) {
             String n = LEG_NAMES[i];
             Node upper = body.child(n + "u", PartPose.offset(legX[i] * 6.6f, 1f, legZ[i]),
-                    box(-2.6f, -1f, -2.6f, 5.2f, 7.4f, 5.2f));
+                    box(-(i >= 2 ? 3.6f : 3.0f), -1f, -(i >= 2 ? 3.6f : 3.0f), (i >= 2 ? 7.2f : 6.0f), 7.4f, (i >= 2 ? 7.2f : 6.0f)));
             Node lower = upper.child(n + "l", PartPose.offset(0f, 6f, 0f),
                     box(-2.1f, -0.6f, -2.1f, 4.2f, 6.6f, 4.2f));
             CubeListBuilder claws = cb();
@@ -342,6 +342,7 @@ public final class DragonBody {
         float bodyPitch;
         float armZ;
         float foreZ;
+        float roll;
         float sweep;
 
         if (airborne) {
@@ -358,6 +359,7 @@ public final class DragonBody {
             }
             float freq = vy > 0.08 ? 0.5f : 0.38f;
             float amplitude = 0.75f * (1f - 0.65f * glide);
+            roll = 0.25f;
             armZ = -0.1f + Mth.sin(age * freq) * amplitude;
             foreZ = 0.15f + Mth.sin(age * freq - 1.0f) * 0.5f * (1f - 0.5f * glide);
             sweep = -0.2f;
@@ -377,18 +379,20 @@ public final class DragonBody {
                 legs[i][2].rot(foot, 0f, 0f);
             }
             if (sprinting && moving > 0.5f) {
-                armZ = -0.3f;
-                sweep = -0.75f;
-                foreZ = 0.6f;
+                roll = 0.9f;
+                armZ = -0.7f;
+                sweep = -0.6f;
+                foreZ = -0.1f;
             } else {
-                armZ = -0.55f + Mth.sin(age * 0.07f) * 0.04f;
-                sweep = -0.4f;
-                foreZ = 0.35f;
+                roll = 1.25f;
+                armZ = -0.95f + Mth.sin(age * 0.07f) * 0.04f;
+                sweep = -0.35f;
+                foreZ = -0.3f;
             }
         }
 
-        wingL.rot(0f, sweep, armZ);
-        wingR.rot(0f, -sweep, -armZ);
+        wingL.rot(roll, sweep, armZ);
+        wingR.rot(roll, -sweep, -armZ);
         wingLFore.rot(0f, 0f, foreZ);
         wingRFore.rot(0f, 0f, -foreZ);
 
@@ -396,15 +400,15 @@ public final class DragonBody {
         float yaw = Mth.clamp(netHeadYaw, -75f, 75f) * Mth.DEG_TO_RAD;
         float pitch = headPitch * Mth.DEG_TO_RAD;
         float breathe = Mth.sin(age * 0.06f) * 0.03f;
-        neck[0].rot(-0.45f - bodyPitch * 0.6f + breathe, yaw * 0.2f, 0f);
-        neck[1].rot(-0.30f - bodyPitch * 0.3f + pitch * 0.15f, yaw * 0.2f, 0f);
+        neck[0].rot(-0.85f - bodyPitch * 0.6f + breathe, yaw * 0.2f, 0f);
+        neck[1].rot(-0.40f - bodyPitch * 0.3f + pitch * 0.15f, yaw * 0.2f, 0f);
         neck[2].rot(-0.05f + pitch * 0.2f, yaw * 0.2f, 0f);
-        neck[3].rot(0.15f + pitch * 0.25f, yaw * 0.2f, 0f);
-        head.rot(0.35f + pitch * 0.4f - bodyPitch * 0.1f, yaw * 0.2f, 0f);
+        neck[3].rot(0.20f + pitch * 0.25f, yaw * 0.2f, 0f);
+        head.rot(0.9f + pitch * 0.4f - bodyPitch * 0.1f, yaw * 0.2f, 0f);
         jaw.rot(0.05f + Mth.sin(age * 0.05f) * 0.02f, 0f, 0f);
 
         // хвост: волной, сильнее при движении
-        float[] tailLift = {0.12f, 0.14f, 0.16f, 0.18f, 0.2f, 0.2f};
+        float[] tailLift = {0.05f, 0.08f, 0.12f, 0.25f, 0.4f, 0.5f};
         for (int i = 0; i < 6; i++) {
             float wave = Mth.sin(age * 0.09f - i * 0.6f) * (0.10f + 0.12f * moving);
             float gait = -Mth.sin(phase) * 0.12f * moving * (i < 3 ? 1f : 0.5f);
