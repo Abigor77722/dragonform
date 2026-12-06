@@ -38,7 +38,7 @@ public class DragonLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<A
                        float netHeadYaw, float headPitch) {
         DragonData data = player.getData(ModAttachments.DRAGON);
         Form form = data.formEnum();
-        if (form == Form.HUMAN || player.isSpectator()) return;
+        if (form != Form.HYBRID || player.isSpectator()) return;
 
         boolean dragon = form == Form.DRAGON;
         int primary = 0xFF000000 | data.primary();

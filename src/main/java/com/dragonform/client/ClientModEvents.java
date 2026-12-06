@@ -35,6 +35,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(DragonFeatures.LAYER, DragonFeatures::createLayer);
+        event.registerLayerDefinition(DragonBody.LAYER, DragonBody::createLayer);
     }
 
     @SubscribeEvent
