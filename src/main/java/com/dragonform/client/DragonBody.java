@@ -60,7 +60,7 @@ public final class DragonBody {
     private final Joint[] neck = new Joint[4];
     private final Joint head;
     private final Joint jaw;
-    private final Joint[] tail = new Joint[6];
+    private final Joint[] tail = new Joint[7];
     private final Joint[][] legs = new Joint[4][3];
     private final Joint wingL;
     private final Joint wingLFore;
@@ -80,7 +80,7 @@ public final class DragonBody {
         head = joint("body", "n0", "n1", "n2", "n3", "head");
         jaw = joint("body", "n0", "n1", "n2", "n3", "head", "jaw");
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 7; i++) {
             String[] p = new String[i + 2];
             p[0] = "body";
             for (int k = 0; k <= i; k++) p[k + 1] = "t" + k;
@@ -164,6 +164,12 @@ public final class DragonBody {
         return cb().addBox(x, y, z, w, h, d);
     }
 
+    private static CubeListBuilder cubes(float[]... list) {
+        CubeListBuilder b = cb();
+        for (float[] c : list) b.addBox(c[0], c[1], c[2], c[3], c[4], c[5]);
+        return b;
+    }
+
     public static LayerDefinition createLayer() {
         uvCounter = 0;
         MeshDefinition mesh = new MeshDefinition();
@@ -174,175 +180,155 @@ public final class DragonBody {
         }
         Node top = new Node(roots);
 
-        // ---- туловище (ось в центре, на высоте y = 9) и шипы вдоль спины
-        CubeListBuilder spikes = cb();
-        for (int i = 0; i < 6; i++) {
-            float z = -9f + i * 3.7f;
-            float h = 5.4f - Math.abs(i - 2) * 0.5f;
-            spikes.addBox(-0.9f, -6.8f - h, z, 1.8f, h + 0.4f, 2.4f);
-        }
-        Node body = top.child("body", PartPose.offset(0f, 9f, 0f),
-                cb().addBox(-6f, -6f, -10f, 12f, 12f, 22f).addBox(-6.8f, -6.8f, -10.5f, 13.6f, 13.6f, 9f),
-                spikes);
-
-        // ---- шея (4 сегмента) и голова
-        float[] neckWidth = {7.4f, 6.6f, 6.0f, 5.4f};
-        float[] neckRot = {-0.45f, -0.30f, -0.05f, 0.15f};
-        Node prev = body;
-        for (int i = 0; i < 4; i++) {
-            float w = neckWidth[i];
-            PartPose pose = i == 0
-                    ? PartPose.offsetAndRotation(0f, -2.5f, -9.5f, neckRot[0], 0f, 0f)
-                    : PartPose.offsetAndRotation(0f, 0f, -6f, neckRot[i], 0f, 0f);
-            prev = prev.child("n" + i, pose,
-                    box(-w / 2f, -w / 2f, -6.4f, w, w, 6.4f),
-                    box(-1.1f, -w / 2f - 4.2f, -5.5f, 2.2f, 4.6f, 3.2f));
-        }
-
-        CubeListBuilder teeth = cb()
-                .addBox(-2.6f, 2.9f, -14.8f, 0.8f, 1.5f, 0.8f)
-                .addBox(1.8f, 2.9f, -14.8f, 0.8f, 1.5f, 0.8f)
-                .addBox(-2.0f, 2.9f, -14.8f, 0.7f, 1.2f, 0.7f)
-                .addBox(1.3f, 2.9f, -14.8f, 0.7f, 1.2f, 0.7f)
-                .addBox(-3.3f, 2.9f, -11.5f, 0.8f, 1.4f, 0.8f)
-                .addBox(2.5f, 2.9f, -11.5f, 0.8f, 1.4f, 0.8f);
-        CubeListBuilder eyes = cb()
-                .addBox(4.45f, -2.2f, -6.4f, 0.7f, 1.5f, 2.8f)
-                .addBox(-5.15f, -2.2f, -6.4f, 0.7f, 1.5f, 2.8f);
-        Node head = prev.child("head", PartPose.offsetAndRotation(0f, 0f, -6f, 0.35f, 0f, 0f),
-                cb().addBox(-4.5f, -3.5f, -8f, 9f, 7f, 8f)
-                        .addBox(-3.0f, -1.5f, -15f, 6f, 4.5f, 7f)
-                        .addBox(-4.8f, -4.3f, -6f, 9.6f, 1.2f, 4f),
-                null, teeth, eyes);
-        head.child("jaw", PartPose.offset(0f, 3f, -3f),
-                box(-2.8f, -0.2f, -10f, 5.6f, 1.8f, 10f));
-
-        // корона рогов: основание тёмное, кончик цветной
-        for (int k = 0; k < HEAD_CROWN.length; k++) {
-            float[] c = HEAD_CROWN[k];
-            String[] sides = c[8] > 0.5f ? new String[]{"_l", "_r"} : new String[]{"_c"};
-            for (String sfx : sides) {
-                float s = sfx.equals("_r") ? -1f : 1f;
-                float len = c[5];
-                float wd = c[6];
-                float tip = c[7];
-                Node horn = head.child("hc" + k + sfx,
-                        PartPose.offsetAndRotation(c[0] * s, c[1], c[2], c[4], 0f, c[3] * s),
-                        box(-wd / 2f, -len, -wd / 2f, wd, len, wd));
-                horn.child("tip", PartPose.offset(0f, -len, 0f), null,
-                        box(-wd / 2f - 0.05f, -tip, -wd / 2f - 0.05f, wd + 0.1f, tip, wd + 0.1f));
-            }
-        }
-
-        // ---- хвост (6 сегментов, шипы сверху)
-        float[] tailWidth = {8f, 7f, 6f, 5f, 4f, 3f};
-        float segLen = 7f;
-        prev = body;
-        for (int i = 0; i < 6; i++) {
-            float w = tailWidth[i];
-            PartPose pose = i == 0
-                    ? PartPose.offsetAndRotation(0f, -1f, 10.5f, 0.12f, 0f, 0f)
-                    : PartPose.offsetAndRotation(0f, 0f, segLen, 0.14f, 0f, 0f);
-            prev = prev.child("t" + i, pose,
-                    box(-w / 2f, -w / 2f, 0f, w, w, segLen + 0.4f),
-                    cb().addBox(-1.0f, -w / 2f - 4.2f, 0.4f, 2.0f, 4.6f, 2.6f)
-                            .addBox(-1.0f, -w / 2f - 3.6f, 3.9f, 2.0f, 4.0f, 2.4f));
-        }
-
-        // ---- ноги: бедро, голень, стопа с когтями
-        float[] legX = {1f, -1f, 1f, -1f};
-        float[] legZ = {-6.5f, -6.5f, 7f, 7f};
-        for (int i = 0; i < 4; i++) {
-            String n = LEG_NAMES[i];
-            Node upper = body.child(n + "u", PartPose.offset(legX[i] * 6.6f, 1f, legZ[i]),
-                    box(-(i >= 2 ? 3.6f : 3.0f), -1f, -(i >= 2 ? 3.6f : 3.0f), (i >= 2 ? 7.2f : 6.0f), 7.4f, (i >= 2 ? 7.2f : 6.0f)));
-            Node lower = upper.child(n + "l", PartPose.offset(0f, 6f, 0f),
-                    box(-2.1f, -0.6f, -2.1f, 4.2f, 6.6f, 4.2f));
-            CubeListBuilder claws = cb();
-            for (int c = 0; c < 4; c++) {
-                claws.addBox(-2.4f + c * 1.3f, 0.2f, -7.4f, 1.0f, 1.7f, 2.4f);
-            }
-            lower.child(n + "f", PartPose.offset(0f, 6f, 0f),
-                    box(-2.6f, 0f, -5.2f, 5.2f, 2f, 7.2f), null, claws);
-        }
-
-        // ---- крылья на плечах
-        buildWing(body, "wl", 1f);
-        buildWing(body, "wr", -1f);
+        Node v_body = top.child("body", PartPose.offsetAndRotation(0f, 8f, 0f, 0f, 0f, 0f),
+                cubes(new float[]{-8.5f, -8f, -12f, 17f, 16f, 26f}, new float[]{-9.5f, -9f, -15f, 19f, 18f, 11f}),
+                cubes(new float[]{-1.3f, -13.575f, -12f, 2.6f, 6.175f, 3.1f}, new float[]{-1.3f, -14.125f, -8.2f, 2.6f, 6.725f, 3.1f}, new float[]{-1.3f, -14.125f, -4.4f, 2.6f, 6.725f, 3.1f}, new float[]{-1.3f, -13.575f, -0.6f, 2.6f, 6.175f, 3.1f}, new float[]{-1.3f, -13.025f, 3.2f, 2.6f, 5.625f, 3.1f}, new float[]{-1.3f, -12.475f, 7f, 2.6f, 5.075f, 3.1f}, new float[]{-1.3f, -11.925f, 10.8f, 2.6f, 4.525f, 3.1f}));
+        Node v_n0 = v_body.child("n0", PartPose.offsetAndRotation(0f, -5f, -14f, -1f, 0f, 0f),
+                cubes(new float[]{-5.5f, -5.5f, -7.4f, 11f, 11f, 7.4f}),
+                cubes(new float[]{-1.3f, -9.9f, -6.5f, 2.6f, 4.8f, 3.4f}));
+        Node v_n1 = v_n0.child("n1", PartPose.offsetAndRotation(0f, 0f, -7f, 0.05f, 0f, 0f),
+                cubes(new float[]{-4.8f, -4.8f, -7.4f, 9.6f, 9.6f, 7.4f}),
+                cubes(new float[]{-1.3f, -9.2f, -6.5f, 2.6f, 4.8f, 3.4f}));
+        Node v_n2 = v_n1.child("n2", PartPose.offsetAndRotation(0f, 0f, -7f, 0.35f, 0f, 0f),
+                cubes(new float[]{-4.2f, -4.2f, -7.4f, 8.4f, 8.4f, 7.4f}),
+                cubes(new float[]{-1.3f, -8.6f, -6.5f, 2.6f, 4.8f, 3.4f}));
+        Node v_n3 = v_n2.child("n3", PartPose.offsetAndRotation(0f, 0f, -7f, 0.4f, 0f, 0f),
+                cubes(new float[]{-3.7f, -3.7f, -7.4f, 7.4f, 7.4f, 7.4f}),
+                cubes(new float[]{-1.3f, -8.1f, -6.5f, 2.6f, 4.8f, 3.4f}));
+        Node v_head = v_n3.child("head", PartPose.offsetAndRotation(0f, 0f, -7f, 0.35f, 0f, 0f),
+                cubes(new float[]{-6f, -4.5f, -10f, 12f, 9f, 10f}, new float[]{-4f, -2f, -19.5f, 8f, 6.4f, 9.5f}, new float[]{-6.4f, -5.8f, -8f, 12.8f, 1.6f, 6f}),
+                null,
+                cubes(new float[]{-4.4f, 3.9f, -17.6f, 0.9f, 1.8f, 0.9f}, new float[]{3.5f, 3.9f, -17.6f, 0.9f, 1.8f, 0.9f}, new float[]{-4.4f, 3.9f, -15.3f, 0.9f, 1.8f, 0.9f}, new float[]{3.5f, 3.9f, -15.3f, 0.9f, 1.8f, 0.9f}, new float[]{-4.4f, 3.9f, -13f, 0.9f, 1.8f, 0.9f}, new float[]{3.5f, 3.9f, -13f, 0.9f, 1.8f, 0.9f}, new float[]{-4.4f, 3.9f, -10.7f, 0.9f, 1.8f, 0.9f}, new float[]{3.5f, 3.9f, -10.7f, 0.9f, 1.8f, 0.9f}),
+                cubes(new float[]{5.9f, -2.8f, -8.6f, 0.8f, 2.2f, 3.8f}, new float[]{-6.7f, -2.8f, -8.6f, 0.8f, 2.2f, 3.8f}));
+        Node v_jaw = v_head.child("jaw", PartPose.offsetAndRotation(0f, 4.4f, -3f, 0.05f, 0f, 0f),
+                cubes(new float[]{-3.6f, -0.5f, -14f, 7.2f, 2.2f, 14f}));
+        Node v_hc0_l = v_head.child("hc0_l", PartPose.offsetAndRotation(3.68f, -4.18f, -2.2f, -0.9f, 0f, 0.35f),
+                cubes(new float[]{-1.5f, -8.5f, -1.5f, 3f, 8.5f, 3f}));
+        Node v_hc0_lt = v_hc0_l.child("hc0_lt", PartPose.offsetAndRotation(0f, -8.5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.55f, -3.5f, -1.55f, 3.1f, 3.5f, 3.1f}));
+        Node v_hc0_r = v_head.child("hc0_r", PartPose.offsetAndRotation(-3.68f, -4.18f, -2.2f, -0.9f, 0f, -0.35f),
+                cubes(new float[]{-1.5f, -8.5f, -1.5f, 3f, 8.5f, 3f}));
+        Node v_hc0_rt = v_hc0_r.child("hc0_rt", PartPose.offsetAndRotation(0f, -8.5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.55f, -3.5f, -1.55f, 3.1f, 3.5f, 3.1f}));
+        Node v_hc1_l = v_head.child("hc1_l", PartPose.offsetAndRotation(2.07f, -4.4f, -5.5f, -0.5f, 0f, 0.12f),
+                cubes(new float[]{-1.2f, -5f, -1.2f, 2.4f, 5f, 2.4f}));
+        Node v_hc1_lt = v_hc1_l.child("hc1_lt", PartPose.offsetAndRotation(0f, -5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.25f, -2.2f, -1.25f, 2.5f, 2.2f, 2.5f}));
+        Node v_hc1_r = v_head.child("hc1_r", PartPose.offsetAndRotation(-2.07f, -4.4f, -5.5f, -0.5f, 0f, -0.12f),
+                cubes(new float[]{-1.2f, -5f, -1.2f, 2.4f, 5f, 2.4f}));
+        Node v_hc1_rt = v_hc1_r.child("hc1_rt", PartPose.offsetAndRotation(0f, -5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.25f, -2.2f, -1.25f, 2.5f, 2.2f, 2.5f}));
+        Node v_hc2_c = v_head.child("hc2_c", PartPose.offsetAndRotation(0f, -4.62f, -7.7f, -0.3f, 0f, 0f),
+                cubes(new float[]{-1.2f, -3.6f, -1.2f, 2.4f, 3.6f, 2.4f}));
+        Node v_hc2_ct = v_hc2_c.child("hc2_ct", PartPose.offsetAndRotation(0f, -3.6f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.25f, -1.8f, -1.25f, 2.5f, 1.8f, 2.5f}));
+        Node v_hc3_l = v_head.child("hc3_l", PartPose.offsetAndRotation(5.98f, -0.55f, -2.2f, -0.5f, 0f, 1.2f),
+                cubes(new float[]{-1.2f, -5f, -1.2f, 2.4f, 5f, 2.4f}));
+        Node v_hc3_lt = v_hc3_l.child("hc3_lt", PartPose.offsetAndRotation(0f, -5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.25f, -2.2f, -1.25f, 2.5f, 2.2f, 2.5f}));
+        Node v_hc3_r = v_head.child("hc3_r", PartPose.offsetAndRotation(-5.98f, -0.55f, -2.2f, -0.5f, 0f, -1.2f),
+                cubes(new float[]{-1.2f, -5f, -1.2f, 2.4f, 5f, 2.4f}));
+        Node v_hc3_rt = v_hc3_r.child("hc3_rt", PartPose.offsetAndRotation(0f, -5f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.25f, -2.2f, -1.25f, 2.5f, 2.2f, 2.5f}));
+        Node v_hc4_l = v_head.child("hc4_l", PartPose.offsetAndRotation(5.98f, 2.42f, -1.65f, -0.35f, 0f, 1.3f),
+                cubes(new float[]{-1f, -3.6f, -1f, 2f, 3.6f, 2f}));
+        Node v_hc4_lt = v_hc4_l.child("hc4_lt", PartPose.offsetAndRotation(0f, -3.6f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.05f, -1.8f, -1.05f, 2.1f, 1.8f, 2.1f}));
+        Node v_hc4_r = v_head.child("hc4_r", PartPose.offsetAndRotation(-5.98f, 2.42f, -1.65f, -0.35f, 0f, -1.3f),
+                cubes(new float[]{-1f, -3.6f, -1f, 2f, 3.6f, 2f}));
+        Node v_hc4_rt = v_hc4_r.child("hc4_rt", PartPose.offsetAndRotation(0f, -3.6f, 0f, 0f, 0f, 0f),
+                null,
+                cubes(new float[]{-1.05f, -1.8f, -1.05f, 2.1f, 1.8f, 2.1f}));
+        Node v_t0 = v_body.child("t0", PartPose.offsetAndRotation(0f, -1f, 13f, -0.05f, 0f, 0f),
+                cubes(new float[]{-5.5f, -5.5f, 0f, 11f, 11f, 7.9f}),
+                cubes(new float[]{-1f, -9.9f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -9.3f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t1 = v_t0.child("t1", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0f, 0f, 0f),
+                cubes(new float[]{-5f, -5f, 0f, 10f, 10f, 7.9f}),
+                cubes(new float[]{-1f, -9.4f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -8.8f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t2 = v_t1.child("t2", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0.06f, 0f, 0f),
+                cubes(new float[]{-4.3f, -4.3f, 0f, 8.6f, 8.6f, 7.9f}),
+                cubes(new float[]{-1f, -8.7f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -8.1f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t3 = v_t2.child("t3", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0.14f, 0f, 0f),
+                cubes(new float[]{-3.6f, -3.6f, 0f, 7.2f, 7.2f, 7.9f}),
+                cubes(new float[]{-1f, -8f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -7.4f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t4 = v_t3.child("t4", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0.26f, 0f, 0f),
+                cubes(new float[]{-3f, -3f, 0f, 6f, 6f, 7.9f}),
+                cubes(new float[]{-1f, -7.4f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -6.8f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t5 = v_t4.child("t5", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0.4f, 0f, 0f),
+                cubes(new float[]{-2.4f, -2.4f, 0f, 4.8f, 4.8f, 7.9f}),
+                cubes(new float[]{-1f, -6.8f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -6.2f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_t6 = v_t5.child("t6", PartPose.offsetAndRotation(0f, 0f, 7.5f, 0.5f, 0f, 0f),
+                cubes(new float[]{-1.8f, -1.8f, 0f, 3.6f, 3.6f, 7.9f}),
+                cubes(new float[]{-1f, -6.2f, 0.3f, 2f, 4.8f, 2.8f}, new float[]{-1f, -5.6f, 3.9f, 2f, 4.2f, 2.6f}));
+        Node v_flu = v_body.child("flu", PartPose.offsetAndRotation(7.2f, 2f, -8.5f, 0f, 0f, 0f),
+                cubes(new float[]{-4f, -3f, -4f, 8f, 10f, 8f}));
+        Node v_fll = v_flu.child("fll", PartPose.offsetAndRotation(0f, 6f, 0f, 0f, 0f, 0f),
+                cubes(new float[]{-3.2f, -0.8f, -3.2f, 6.4f, 7.6f, 6.4f}));
+        Node v_flf = v_fll.child("flf", PartPose.offsetAndRotation(0f, 6f, 0f, 0f, 0f, 0f),
+                cubes(new float[]{-4f, 0f, -7.2f, 8f, 2f, 9.6f}),
+                null,
+                cubes(new float[]{-3.6f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{-1.7f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{0.2f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{2.1f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}));
+        Node v_fru = v_body.child("fru", PartPose.offsetAndRotation(-7.2f, 2f, -8.5f, 0f, 0f, 0f),
+                cubes(new float[]{-4f, -3f, -4f, 8f, 10f, 8f}));
+        Node v_frl = v_fru.child("frl", PartPose.offsetAndRotation(0f, 6f, 0f, 0f, 0f, 0f),
+                cubes(new float[]{-3.2f, -0.8f, -3.2f, 6.4f, 7.6f, 6.4f}));
+        Node v_frf = v_frl.child("frf", PartPose.offsetAndRotation(0f, 6f, 0f, 0f, 0f, 0f),
+                cubes(new float[]{-4f, 0f, -7.2f, 8f, 2f, 9.6f}),
+                null,
+                cubes(new float[]{-3.6f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{-1.7f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{0.2f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{2.1f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}));
+        Node v_rlu = v_body.child("rlu", PartPose.offsetAndRotation(7.2f, 2f, 8.5f, 0.25f, 0f, 0f),
+                cubes(new float[]{-5f, -3f, -5f, 10f, 10f, 10f}));
+        Node v_rll = v_rlu.child("rll", PartPose.offsetAndRotation(0f, 6f, 0f, -0.4f, 0f, 0f),
+                cubes(new float[]{-3.8f, -0.8f, -3.8f, 7.6f, 7.6f, 7.6f}));
+        Node v_rlf = v_rll.child("rlf", PartPose.offsetAndRotation(0f, 6f, 0f, 0.15f, 0f, 0f),
+                cubes(new float[]{-4f, 0f, -7.2f, 8f, 2f, 9.6f}),
+                null,
+                cubes(new float[]{-3.6f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{-1.7f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{0.2f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{2.1f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}));
+        Node v_rru = v_body.child("rru", PartPose.offsetAndRotation(-7.2f, 2f, 8.5f, 0.25f, 0f, 0f),
+                cubes(new float[]{-5f, -3f, -5f, 10f, 10f, 10f}));
+        Node v_rrl = v_rru.child("rrl", PartPose.offsetAndRotation(0f, 6f, 0f, -0.4f, 0f, 0f),
+                cubes(new float[]{-3.8f, -0.8f, -3.8f, 7.6f, 7.6f, 7.6f}));
+        Node v_rrf = v_rrl.child("rrf", PartPose.offsetAndRotation(0f, 6f, 0f, 0.15f, 0f, 0f),
+                cubes(new float[]{-4f, 0f, -7.2f, 8f, 2f, 9.6f}),
+                null,
+                cubes(new float[]{-3.6f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{-1.7f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{0.2f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}, new float[]{2.1f, 0.1f, -10.4f, 1.6f, 1.9f, 3.2f}));
+        Node v_wl = v_body.child("wl", PartPose.offsetAndRotation(8f, -8.5f, -5f, 0.9f, -0.4f, -0.9f),
+                cubes(new float[]{0f, -1.5f, -1.5f, 12f, 3f, 3f}),
+                cubes(new float[]{0.4f, 1.5f, -0.25f, 11.6f, 13f, 0.5f}));
+        Node v_wlf = v_wl.child("wlf", PartPose.offsetAndRotation(12f, 0f, 0f, 0f, 0f, -0.25f),
+                cubes(new float[]{0f, -1.3f, -1.3f, 22f, 2.6f, 2.6f}, new float[]{6.333f, 1.2f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{6.833f, 4.633f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{7.333f, 8.067f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{7.833f, 11.5f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{8.333f, 14.933f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{8.833f, 18.367f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{13.667f, 1.2f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{14.167f, 4.133f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{14.667f, 7.067f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{15.167f, 10f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{15.667f, 12.933f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{16.167f, 15.867f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{21f, 1.2f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{21.5f, 3.3f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{22f, 5.4f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{22.5f, 7.5f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{23f, 9.6f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{23.5f, 11.7f, -0.7f, 1.2f, 2.25f, 1.4f}),
+                cubes(new float[]{0f, 1.4f, -0.25f, 7.333f, 19f, 0.5f}, new float[]{7.333f, 1.4f, -0.25f, 7.333f, 16f, 0.5f}, new float[]{14.667f, 1.4f, -0.25f, 7.333f, 11f, 0.5f}));
+        Node v_wr = v_body.child("wr", PartPose.offsetAndRotation(-8f, -8.5f, -5f, 0.9f, 0.4f, 0.9f),
+                cubes(new float[]{-12f, -1.5f, -1.5f, 12f, 3f, 3f}),
+                cubes(new float[]{-12f, 1.5f, -0.25f, 11.6f, 13f, 0.5f}));
+        Node v_wrf = v_wr.child("wrf", PartPose.offsetAndRotation(-12f, 0f, 0f, 0f, 0f, 0.25f),
+                cubes(new float[]{-22f, -1.3f, -1.3f, 22f, 2.6f, 2.6f}, new float[]{-7.533f, 1.2f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-8.033f, 4.633f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-8.533f, 8.067f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-9.033f, 11.5f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-9.533f, 14.933f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-10.033f, 18.367f, -0.7f, 1.2f, 3.583f, 1.4f}, new float[]{-14.867f, 1.2f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-15.367f, 4.133f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-15.867f, 7.067f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-16.367f, 10f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-16.867f, 12.933f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-17.367f, 15.867f, -0.7f, 1.2f, 3.083f, 1.4f}, new float[]{-22.2f, 1.2f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{-22.7f, 3.3f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{-23.2f, 5.4f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{-23.7f, 7.5f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{-24.2f, 9.6f, -0.7f, 1.2f, 2.25f, 1.4f}, new float[]{-24.7f, 11.7f, -0.7f, 1.2f, 2.25f, 1.4f}),
+                cubes(new float[]{-7.333f, 1.4f, -0.25f, 7.333f, 19f, 0.5f}, new float[]{-14.667f, 1.4f, -0.25f, 7.333f, 16f, 0.5f}, new float[]{-22f, 1.4f, -0.25f, 7.333f, 11f, 0.5f}));
 
         return LayerDefinition.create(mesh, 128, 128);
     }
 
-    private static void buildWing(Node body, String name, float s) {
-        Node arm = body.child(name, PartPose.offset(5.5f * s, -5.5f, -3.5f),
-                wingCube(s, true, true), wingCube(s, true, false));
-        arm.child(name + "f", PartPose.offset(ARM * s, 0f, 0f),
-                wingCube(s, false, true), wingCube(s, false, false));
-    }
-
-    /**
-     * Кости (bones=true) или перепонки (bones=false). arm=true — плечо, false — предплечье с «пальцами».
-     * Левое крыло тянется в +X, правое зеркально.
-     */
-    private static CubeListBuilder wingCube(float s, boolean arm, boolean bones) {
-        CubeListBuilder b = cb();
-        if (arm) {
-            if (bones) {
-                addX(b, s, 0f, ARM, -1.3f, 2.6f, -1.3f, 2.6f);
-            } else {
-                addX(b, s, 0.4f, ARM, 1.3f, WING_H[0], -0.25f, 0.5f);
-            }
-            return b;
-        }
-        float third = FORE / 3f;
-        if (bones) {
-            addX(b, s, 0f, FORE, -1.1f, 2.2f, -1.1f, 2.2f);
-            for (int i = 0; i < 3; i++) {
-                float x = third * (i + 1) - 0.9f;
-                float len = WING_H[1 + i] + 1.4f;
-                int steps = 6;
-                float seg = len / steps;
-                for (int j = 0; j < steps; j++) {
-                    float shift = j * 0.5f;
-                    addX(b, s, x + shift, x + shift + 1.0f, 1.0f + j * seg, seg + 0.15f, -0.6f, 1.2f);
-                }
-            }
-        } else {
-            for (int i = 0; i < 3; i++) {
-                addX(b, s, third * i, third * (i + 1), 1.2f, WING_H[1 + i], -0.25f, 0.5f);
-            }
-        }
-        return b;
-    }
-
-    private static void addX(CubeListBuilder b, float s, float x0, float x1, float y, float h, float z, float d) {
-        if (s > 0) {
-            b.addBox(x0, y, z, x1 - x0, h, d);
-        } else {
-            b.addBox(-x1, y, z, x1 - x0, h, d);
-        }
-    }
-
     // ============================================================== анимация
 
-    /**
-     * @param limbPos     «фаза» ходьбы (растёт при движении)
-     * @param limbSpeed   скорость ходьбы 0..1
-     * @param airborne    в воздухе (полёт, прыжок)
-     * @param sprinting   бег
-     * @param netHeadYaw  поворот головы относительно тела, градусы
-     * @param headPitch   наклон головы, градусы (вниз положительный)
-     * @param hSpeed      горизонтальная скорость, блоков/тик
-     * @param vy          вертикальная скорость, блоков/тик
-     */
+    private static final float[] NECK_REST = {-1.0f, 0.05f, 0.35f, 0.4f};
+    private static final float[] TAIL_REST = {-0.05f, 0f, 0.06f, 0.14f, 0.26f, 0.4f, 0.5f};
+
     public void animate(float age, float limbPos, float limbSpeed, boolean airborne, boolean sprinting,
                         float netHeadYaw, float headPitch, double hSpeed, double vy) {
         float moving = Mth.clamp(limbSpeed, 0f, 1f);
         float phase = limbPos * 0.9f;
         float bodyPitch;
+        float roll;
         float armZ;
         float foreZ;
-        float roll;
         float sweep;
 
         if (airborne) {
@@ -350,7 +336,6 @@ public final class DragonBody {
             bodyPitch = (float) Mth.clamp(hSpeed * 1.1 - vy * 0.7, -0.45, 0.8);
             body.offsetY(Mth.sin(age * 0.15f) * 0.8f);
             body.rot(bodyPitch, 0f, 0f);
-            // ноги подобраны под брюхо
             for (int i = 0; i < 4; i++) {
                 float sway = Mth.sin(age * 0.12f + i) * 0.06f;
                 legs[i][0].rot(0.55f + sway, 0f, 0f);
@@ -358,36 +343,36 @@ public final class DragonBody {
                 legs[i][2].rot(-0.6f, 0f, 0f);
             }
             float freq = vy > 0.08 ? 0.5f : 0.38f;
-            float amplitude = 0.75f * (1f - 0.65f * glide);
-            roll = 0.25f;
+            float amplitude = 0.8f * (1f - 0.65f * glide);
+            roll = 0.2f;
             armZ = -0.1f + Mth.sin(age * freq) * amplitude;
-            foreZ = 0.15f + Mth.sin(age * freq - 1.0f) * 0.5f * (1f - 0.5f * glide);
-            sweep = -0.2f;
+            foreZ = 0.1f + Mth.sin(age * freq - 1.0f) * 0.5f * (1f - 0.5f * glide);
+            sweep = -0.25f;
         } else {
             bodyPitch = sprinting ? 0.08f * moving : 0f;
             body.offsetY(Mth.sin(phase * 2f) * 0.5f * moving);
             body.rot(bodyPitch, Mth.sin(phase) * 0.04f * moving, 0f);
             float amp = Mth.clamp(moving * 1.3f, 0f, sprinting ? 0.95f : 0.8f);
             for (int i = 0; i < 4; i++) {
-                // диагональный шаг: передняя левая вместе с задней правой
+                boolean rear = i >= 2;
                 float ph = phase + (i == 0 || i == 3 ? 0f : Mth.PI);
                 float upper = amp * Mth.sin(ph);
                 float lower = amp * 1.1f * Math.max(0f, -Mth.cos(ph));
                 float foot = -(upper + lower) * 0.85f;
-                legs[i][0].rot(upper, 0f, 0f);
-                legs[i][1].rot(lower, 0f, 0f);
-                legs[i][2].rot(foot, 0f, 0f);
+                legs[i][0].rot((rear ? 0.25f : 0f) + upper, 0f, 0f);
+                legs[i][1].rot((rear ? -0.4f : 0f) + lower, 0f, 0f);
+                legs[i][2].rot((rear ? 0.15f : 0f) + foot, 0f, 0f);
             }
             if (sprinting && moving > 0.5f) {
-                roll = 0.9f;
-                armZ = -0.7f;
-                sweep = -0.6f;
-                foreZ = -0.1f;
+                roll = 0.75f;
+                armZ = -0.6f;
+                sweep = -0.55f;
+                foreZ = -0.05f;
             } else {
-                roll = 1.25f;
-                armZ = -0.95f + Mth.sin(age * 0.07f) * 0.04f;
-                sweep = -0.35f;
-                foreZ = -0.3f;
+                roll = 0.9f;
+                armZ = -0.9f + Mth.sin(age * 0.07f) * 0.04f;
+                sweep = -0.4f;
+                foreZ = -0.25f;
             }
         }
 
@@ -396,23 +381,20 @@ public final class DragonBody {
         wingLFore.rot(0f, 0f, foreZ);
         wingRFore.rot(0f, 0f, -foreZ);
 
-        // шея и голова: смотрят туда же, куда игрок, и держатся ровно, даже когда тело наклонено
         float yaw = Mth.clamp(netHeadYaw, -75f, 75f) * Mth.DEG_TO_RAD;
         float pitch = headPitch * Mth.DEG_TO_RAD;
         float breathe = Mth.sin(age * 0.06f) * 0.03f;
-        neck[0].rot(-0.85f - bodyPitch * 0.6f + breathe, yaw * 0.2f, 0f);
-        neck[1].rot(-0.40f - bodyPitch * 0.3f + pitch * 0.15f, yaw * 0.2f, 0f);
-        neck[2].rot(-0.05f + pitch * 0.2f, yaw * 0.2f, 0f);
-        neck[3].rot(0.20f + pitch * 0.25f, yaw * 0.2f, 0f);
-        head.rot(0.9f + pitch * 0.4f - bodyPitch * 0.1f, yaw * 0.2f, 0f);
+        neck[0].rot(NECK_REST[0] - bodyPitch * 0.6f + breathe, yaw * 0.2f, 0f);
+        neck[1].rot(NECK_REST[1] - bodyPitch * 0.3f + pitch * 0.15f, yaw * 0.2f, 0f);
+        neck[2].rot(NECK_REST[2] + pitch * 0.2f, yaw * 0.2f, 0f);
+        neck[3].rot(NECK_REST[3] + pitch * 0.25f, yaw * 0.2f, 0f);
+        head.rot(0.35f + pitch * 0.4f - bodyPitch * 0.1f, yaw * 0.2f, 0f);
         jaw.rot(0.05f + Mth.sin(age * 0.05f) * 0.02f, 0f, 0f);
 
-        // хвост: волной, сильнее при движении
-        float[] tailLift = {0.05f, 0.08f, 0.12f, 0.25f, 0.4f, 0.5f};
-        for (int i = 0; i < 6; i++) {
-            float wave = Mth.sin(age * 0.09f - i * 0.6f) * (0.10f + 0.12f * moving);
+        for (int i = 0; i < 7; i++) {
+            float wave = Mth.sin(age * 0.09f - i * 0.6f) * (0.08f + 0.12f * moving);
             float gait = -Mth.sin(phase) * 0.12f * moving * (i < 3 ? 1f : 0.5f);
-            float lift = tailLift[i] + (airborne ? -bodyPitch * 0.12f : 0f);
+            float lift = TAIL_REST[i] + (airborne ? -bodyPitch * 0.1f : 0f);
             tail[i].rot(lift, wave + gait, 0f);
         }
     }

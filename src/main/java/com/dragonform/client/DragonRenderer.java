@@ -60,10 +60,8 @@ public final class DragonRenderer {
             int primary = 0xFF000000 | data.primary();
             int secondary = 0xFF000000 | data.secondary();
             int accent = 0xEB000000 | data.secondary();
-            VertexConsumer c = buffers.getBuffer(RenderType.entityTranslucent(DragonBody.SCALES));
-            m.render(DragonBody.BASE, ps, c, light, primary);
-            VertexConsumer p = buffers.getBuffer(RenderType.entityTranslucent(DragonBody.PATCHES));
-            m.render(DragonBody.BASE, ps, p, light, secondary);
+            VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonSkin.get(data.primary(), data.secondary())));
+            m.render(DragonBody.BASE, ps, c, light, 0xFFFFFFFF);
             VertexConsumer a = buffers.getBuffer(RenderType.entityTranslucent(DragonBody.SCALES));
             m.render(DragonBody.ACCENT, ps, a, light, accent);
             VertexConsumer w = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonBody.SCALES));
