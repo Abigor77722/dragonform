@@ -35,39 +35,79 @@ public final class DragonRenderer {
 
     public static void render(AbstractClientPlayer player, DragonData data, PoseStack ps,
                               MultiBufferSource buffers, int light, float pt) {
-        DragonBody m = model();
+        DragonMesh m = DragonMesh.get();
+        if (m == null) return;
         float bodyYaw = Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot);
         float headYaw = Mth.rotLerp(pt, player.yHeadRotO, player.yHeadRot);
-        float netHeadYaw = Mth.wrapDegrees(headYaw - bodyYaw);
+        float netHeadYaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -70f, 70f);
         float headPitch = Mth.lerp(pt, player.xRotO, player.getXRot());
         float age = player.tickCount + pt;
         float limbPos = player.walkAnimation.position(pt);
-        float limbSpeed = Math.min(1f, player.walkAnimation.speed(pt));
+        float moving = Math.min(1f, player.walkAnimation.speed(pt));
         boolean airborne = !player.onGround() && !player.isInWater() && !player.onClimbable();
+        boolean sprint = player.isSprinting();
         Vec3 v = player.getDeltaMovement();
         double hSpeed = Math.sqrt(v.x * v.x + v.z * v.z);
 
-        m.animate(age, limbPos, limbSpeed, airborne, player.isSprinting(), netHeadYaw, headPitch, hSpeed, v.y);
+        m.resetPose();
+        float bodyPitch = 0f;
+        float bob = 0f;
+        float phase = limbPos * 0.9f;
+        if (airborne) {
+            float glide = (float) Mth.clamp((hSpeed - 0.25) * 4.0, 0.0, 1.0);
+            bodyPitch = (float) Mth.clamp(hSpeed * 1.1 - v.y * 0.7, -0.45, 0.8);
+            float freq = v.y > 0.08 ? 0.5f : 0.36f;
+            float amp = 1f - 0.7f * glide;
+            float flap = Mth.sin(age * freq);
+            m.wingFlap = -(0.45f + 0.45f * flap) * amp - 0.1f;
+            m.wingElbow = -0.5f * Mth.sin(age * freq - 0.9f) * amp;
+            m.wingSweep = 0.1f;
+            bob = Mth.sin(age * 0.15f) * 0.01f;
+            for (int i = 0; i < 4; i++) {
+                m.legSwing[i] = 0.75f + Mth.sin(age * 0.12f + i) * 0.06f;
+                m.legLift[i] = 0.05f;
+            }
+        } else {
+            float amp = Mth.clamp(moving * 1.3f, 0f, sprint ? 0.9f : 0.7f);
+            for (int i = 0; i < 4; i++) {
+                float ph = phase + (i == 0 || i == 3 ? 0f : Mth.PI);
+                m.legSwing[i] = amp * Mth.sin(ph);
+                m.legLift[i] = 0.05f * moving * Math.max(0f, Mth.cos(ph));
+            }
+            bob = Mth.sin(phase * 2f) * 0.006f * moving;
+            if (sprint && moving > 0.5f) {
+                bodyPitch = 0.08f;
+                m.wingFlap = -0.45f;
+                m.wingSweep = 0.35f;
+                m.wingElbow = -0.2f;
+            } else {
+                m.wingFlap = Mth.sin(age * 0.07f) * 0.04f;
+                m.wingElbow = Mth.sin(age * 0.07f + 1f) * 0.05f;
+            }
+        }
+        m.neckPitch = headPitch * Mth.DEG_TO_RAD * 0.45f - bodyPitch * 0.5f + Mth.sin(age * 0.06f) * 0.03f;
+        m.neckYaw = -netHeadYaw * Mth.DEG_TO_RAD * 0.8f;
+        m.tailAmp = 0.10f + 0.12f * moving;
+        m.tailPhase = age * 0.1f;
+        m.pose();
 
         ps.pushPose();
-        float s = player.getScale() * 0.85f;
+        float s = player.getScale() * 2.2f;
         ps.scale(s, s, s);
-        ps.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
-        ps.scale(-1f, -1f, 1f);
-        ps.translate(0f, -1.501f, 0f);
+        ps.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        ps.translate(0f, bob, 0f);
+        ps.translate(0f, 0.3f, 0f);
+        ps.mulPose(Axis.XP.rotation(bodyPitch));
+        ps.translate(0f, -0.3f, 0f);
 
         if (!player.isInvisible()) {
             int primary = 0xFF000000 | data.primary();
             int secondary = 0xFF000000 | data.secondary();
-            int accent = 0xEB000000 | data.secondary();
-            VertexConsumer c = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonSkin.get(data.primary(), data.secondary())));
-            m.render(DragonBody.BASE, ps, c, light, 0xFFFFFFFF);
-            VertexConsumer a = buffers.getBuffer(RenderType.entityTranslucent(DragonBody.SCALES));
-            m.render(DragonBody.ACCENT, ps, a, light, accent);
-            VertexConsumer w = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonBody.SCALES));
-            m.render(DragonBody.WHITE, ps, w, light, 0xFFEFEBDD);
-            VertexConsumer g = buffers.getBuffer(RenderType.eyes(DragonBody.EYE));
-            m.render(DragonBody.GLOW, ps, g, LightTexture.FULL_BRIGHT, 0xFF000000 | data.eyes());
+            int eyes = 0xFF000000 | data.eyes();
+            VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(DragonBody.EYE));
+            m.render(ps, solid, false, light, primary, secondary, secondary, 0xFFEFEBDD, eyes);
+            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(DragonBody.EYE));
+            m.render(ps, glow, true, light, primary, secondary, secondary, 0xFFEFEBDD, eyes);
         }
         ps.popPose();
 

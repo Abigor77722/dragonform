@@ -8,6 +8,7 @@ import net.neoforged.fml.common.Mod;
 @Mod(DragonFormMod.MODID)
 public class DragonFormMod {
     public static final String MODID = "dragonform";
+    public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MODID, path);
