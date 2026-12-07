@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
-/** Экран настройки дракона (клавиша K). Изменения применяются сразу, как только отпущена кнопка или ползунок. */
+/** Экран настройки симбиота (клавиша K). Изменения применяются сразу, как только отпущена кнопка или ползунок. */
 public class CustomizeScreen extends Screen {
     private static final int[] EYE_COLORS = {
             0xC040FF, 0xFF3030, 0xFFD030, 0x40FF60, 0x40D0FF, 0xFFFFFF, 0xFF8030, 0xFF60C0
@@ -49,24 +49,11 @@ public class CustomizeScreen extends Screen {
             rebuildWidgets();
         }).bounds(right, y, w, 20).build());
 
-        // Рога и крылья
+        // Щупальца и размер
         y += 22;
-        addRenderableWidget(Button.builder(styleLabel("horns", data.horns()), b -> {
-            data = data.withHorns((data.horns() + 1) % 3);
-            b.setMessage(styleLabel("horns", data.horns()));
-            send();
-        }).bounds(left, y, w, 20).build());
-        addRenderableWidget(Button.builder(styleLabel("wings", data.wings()), b -> {
-            data = data.withWings((data.wings() + 1) % 3);
-            b.setMessage(styleLabel("wings", data.wings()));
-            send();
-        }).bounds(right, y, w, 20).build());
-
-        // Хвост и размер
-        y += 22;
-        addRenderableWidget(Button.builder(styleLabel("tail", data.tail()), b -> {
-            data = data.withTail((data.tail() + 1) % 3);
-            b.setMessage(styleLabel("tail", data.tail()));
+        addRenderableWidget(Button.builder(styleLabel("tentacles", data.tentacles()), b -> {
+            data = data.withTentacles((data.tentacles() + 1) % 3);
+            b.setMessage(styleLabel("tentacles", data.tentacles()));
             send();
         }).bounds(left, y, w, 20).build());
         addRenderableWidget(new RangeSlider(right, y, w, 20, Component.translatable("gui.dragonform.size"),

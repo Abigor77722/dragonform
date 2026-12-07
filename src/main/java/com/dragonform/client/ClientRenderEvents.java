@@ -18,9 +18,9 @@ public final class ClientRenderEvents {
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator()) return;
         DragonData data = player.getData(ModAttachments.DRAGON);
-        if (data.formEnum() != Form.DRAGON) return;
+        if (data.formEnum() != Form.SYMBIOTE) return;
         event.setCanceled(true);
-        DragonRenderer.render(player, data, event.getPoseStack(), event.getMultiBufferSource(),
+        SymbioteRenderer.render(player, data, event.getPoseStack(), event.getMultiBufferSource(),
                 event.getPackedLight(), event.getPartialTick());
     }
 }

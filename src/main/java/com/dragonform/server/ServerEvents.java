@@ -2,14 +2,11 @@ package com.dragonform.server;
 
 import com.dragonform.DragonFormMod;
 import com.dragonform.data.DragonData;
-import com.dragonform.data.Element;
 import com.dragonform.data.Form;
 import com.dragonform.network.Payloads;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -60,27 +57,13 @@ public final class ServerEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Spells.tick(player);
         DragonData data = FormManager.get(player);
-        Form form = data.formEnum();
-        if (form == Form.HUMAN) return;
+        if (data.formEnum() == Form.HUMAN) return;
 
-        FormManager.ensureFlight(player, form);
         if (player.tickCount % 20 == 0) {
             FormManager.passives(player, data);
         }
         if (player.tickCount % 3 == 0) {
             Spells.aura(player, data);
-        }
-    }
-
-    /** Дракон молнии не страдает от молний. */
-    @SubscribeEvent
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        DragonData data = FormManager.get(player);
-        if (data.formEnum() != Form.HUMAN
-                && data.elementEnum() == Element.LIGHTNING
-                && event.getSource().is(DamageTypes.LIGHTNING_BOLT)) {
-            event.setCanceled(true);
         }
     }
 }

@@ -16,6 +16,7 @@ public final class Net {
         registrar.playToServer(Payloads.Action.TYPE, Payloads.Action.CODEC, Net::onAction);
         registrar.playToServer(Payloads.Customize.TYPE, Payloads.Customize.CODEC, Net::onCustomize);
         registrar.playToClient(Payloads.Sync.TYPE, Payloads.Sync.CODEC, (payload, ctx) -> ClientHooks.onSync(payload));
+        registrar.playToClient(Payloads.Fx.TYPE, Payloads.Fx.CODEC, (payload, ctx) -> ClientHooks.onFx(payload));
     }
 
     private static void onAction(Payloads.Action payload, IPayloadContext ctx) {

@@ -1,7 +1,7 @@
 package com.dragonform.data;
 
 public enum Form {
-    HUMAN, HYBRID, DRAGON;
+    HUMAN, SYMBIOTE;
 
     public static Form byId(int id) {
         return values()[Math.floorMod(id, values().length)];

@@ -6,44 +6,39 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 /**
- * Всё, что мод хранит об игроке.
+ * Всё, что мод хранит об игроке (класс исторически называется DragonData).
  *
- * @param form      0 человек, 1 получеловек-полудракон, 2 дракон
- * @param element   0 огонь, 1 яд, 2 молния, 3 свет, 4 тьма
- * @param primary   основной цвет (RGB): чешуя, кости крыльев, хвост, основания рогов
- * @param secondary дополнительный цвет (RGB): пятна, перепонки, шипы, кончики рогов
+ * @param form      0 человек, 1 симбиот
+ * @param element   номер палитры
+ * @param primary   цвет тела (RGB)
+ * @param secondary цвет кончиков щупалец и жил (RGB)
  * @param eyes      цвет светящихся глаз (RGB)
  * @param size      множитель размера, 0.6 .. 1.5
- * @param horns     0 нет, 1 корона, 2 длинные изогнутые
- * @param wings     0 нет, 1 малые, 2 большие
- * @param tail      0 нет, 1 короткий, 2 длинный с шипами
+ * @param tentacles 0 четыре щупальца, 1 шесть, 2 восемь
  */
-public record DragonData(int form, int element, int primary, int secondary, int eyes, float size,
-                         int horns, int wings, int tail) {
+public record DragonData(int form, int element, int primary, int secondary, int eyes, float size, int tentacles) {
 
     public static final float MIN_SIZE = 0.6f;
     public static final float MAX_SIZE = 1.5f;
 
     public static final DragonData DEFAULT = new DragonData(
-            0, 0, Element.FIRE.primary, Element.FIRE.secondary, Element.FIRE.eyes, 1.0f, 1, 2, 2);
+            0, 0, Element.SHADOW.primary, Element.SHADOW.secondary, Element.SHADOW.eyes, 1.0f, 1);
 
     public static final Codec<DragonData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("form", 0).forGetter(DragonData::form),
             Codec.INT.optionalFieldOf("element", 0).forGetter(DragonData::element),
-            Codec.INT.optionalFieldOf("primary", Element.FIRE.primary).forGetter(DragonData::primary),
-            Codec.INT.optionalFieldOf("secondary", Element.FIRE.secondary).forGetter(DragonData::secondary),
-            Codec.INT.optionalFieldOf("eyes", Element.FIRE.eyes).forGetter(DragonData::eyes),
+            Codec.INT.optionalFieldOf("primary", Element.SHADOW.primary).forGetter(DragonData::primary),
+            Codec.INT.optionalFieldOf("secondary", Element.SHADOW.secondary).forGetter(DragonData::secondary),
+            Codec.INT.optionalFieldOf("eyes", Element.SHADOW.eyes).forGetter(DragonData::eyes),
             Codec.FLOAT.optionalFieldOf("size", 1.0f).forGetter(DragonData::size),
-            Codec.INT.optionalFieldOf("horns", 1).forGetter(DragonData::horns),
-            Codec.INT.optionalFieldOf("wings", 2).forGetter(DragonData::wings),
-            Codec.INT.optionalFieldOf("tail", 2).forGetter(DragonData::tail)
+            Codec.INT.optionalFieldOf("tentacles", 1).forGetter(DragonData::tentacles)
     ).apply(i, DragonData::new));
 
     public static final StreamCodec<ByteBuf, DragonData> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public DragonData decode(ByteBuf buf) {
             return new DragonData(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(),
-                    buf.readFloat(), buf.readInt(), buf.readInt(), buf.readInt()).sanitized();
+                    buf.readFloat(), buf.readInt()).sanitized();
         }
 
         @Override
@@ -54,9 +49,7 @@ public record DragonData(int form, int element, int primary, int secondary, int 
             buf.writeInt(d.secondary);
             buf.writeInt(d.eyes);
             buf.writeFloat(d.size);
-            buf.writeInt(d.horns);
-            buf.writeInt(d.wings);
-            buf.writeInt(d.tail);
+            buf.writeInt(d.tentacles);
         }
     };
 
@@ -68,17 +61,22 @@ public record DragonData(int form, int element, int primary, int secondary, int 
         return Element.byId(element);
     }
 
-    public DragonData withForm(Form f) {
-        return new DragonData(f.ordinal(), element, primary, secondary, eyes, size, horns, wings, tail);
+    /** Число щупалец: 4, 6 или 8. */
+    public int tentacleCount() {
+        return 4 + 2 * Math.max(0, Math.min(2, tentacles));
     }
 
-    /** Смена стихии сбрасывает цвета на стандартные для неё. */
+    public DragonData withForm(Form f) {
+        return new DragonData(f.ordinal(), element, primary, secondary, eyes, size, tentacles);
+    }
+
+    /** Смена палитры сбрасывает цвета на стандартные для неё. */
     public DragonData withElement(Element e) {
-        return new DragonData(form, e.ordinal(), e.primary, e.secondary, e.eyes, size, horns, wings, tail);
+        return new DragonData(form, e.ordinal(), e.primary, e.secondary, e.eyes, size, tentacles);
     }
 
     public DragonData withColors(int primary, int secondary) {
-        return new DragonData(form, element, primary, secondary, eyes, size, horns, wings, tail);
+        return new DragonData(form, element, primary, secondary, eyes, size, tentacles);
     }
 
     public DragonData withPrimary(int rgb) {
@@ -90,23 +88,15 @@ public record DragonData(int form, int element, int primary, int secondary, int 
     }
 
     public DragonData withEyes(int rgb) {
-        return new DragonData(form, element, primary, secondary, rgb, size, horns, wings, tail);
+        return new DragonData(form, element, primary, secondary, rgb, size, tentacles);
     }
 
     public DragonData withSize(float s) {
-        return new DragonData(form, element, primary, secondary, eyes, s, horns, wings, tail);
+        return new DragonData(form, element, primary, secondary, eyes, s, tentacles);
     }
 
-    public DragonData withHorns(int v) {
-        return new DragonData(form, element, primary, secondary, eyes, size, v, wings, tail);
-    }
-
-    public DragonData withWings(int v) {
-        return new DragonData(form, element, primary, secondary, eyes, size, horns, v, tail);
-    }
-
-    public DragonData withTail(int v) {
-        return new DragonData(form, element, primary, secondary, eyes, size, horns, wings, v);
+    public DragonData withTentacles(int v) {
+        return new DragonData(form, element, primary, secondary, eyes, size, v);
     }
 
     /** Любые данные от клиента проходят через эту проверку. */
@@ -119,8 +109,6 @@ public record DragonData(int form, int element, int primary, int secondary, int 
                 secondary & 0xFFFFFF,
                 eyes & 0xFFFFFF,
                 s,
-                Math.max(0, Math.min(2, horns)),
-                Math.max(0, Math.min(2, wings)),
-                Math.max(0, Math.min(2, tail)));
+                Math.max(0, Math.min(2, tentacles)));
     }
 }

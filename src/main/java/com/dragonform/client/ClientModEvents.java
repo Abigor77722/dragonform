@@ -2,14 +2,9 @@ package com.dragonform.client;
 
 import com.dragonform.DragonFormMod;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -30,21 +25,5 @@ public final class ClientModEvents {
         event.register(PRIMARY_KEY);
         event.register(SPECIAL_KEY);
         event.register(CUSTOMIZE_KEY);
-    }
-
-    @SubscribeEvent
-    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(DragonFeatures.LAYER, DragonFeatures::createLayer);
-        event.registerLayerDefinition(DragonBody.LAYER, DragonBody::createLayer);
-    }
-
-    @SubscribeEvent
-    public static void addLayers(EntityRenderersEvent.AddLayers event) {
-        for (PlayerSkin.Model skin : event.getSkins()) {
-            EntityRenderer<? extends Player> renderer = event.getSkin(skin);
-            if (renderer instanceof PlayerRenderer playerRenderer) {
-                playerRenderer.addLayer(new DragonLayer(playerRenderer, event.getEntityModels()));
-            }
-        }
     }
 }

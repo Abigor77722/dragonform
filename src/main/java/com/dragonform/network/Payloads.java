@@ -50,4 +50,20 @@ public final class Payloads {
             return TYPE;
         }
     }
+
+    /** Сервер → клиенты. Визуальные эффекты щупалец. kind: 1 захват цели (arg = id цели или -1 конец), 2 хлёст. */
+    public record Fx(int playerId, int kind, int arg) implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<Fx> TYPE =
+                new CustomPacketPayload.Type<>(DragonFormMod.id("fx"));
+        public static final StreamCodec<ByteBuf, Fx> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Fx::playerId,
+                ByteBufCodecs.VAR_INT, Fx::kind,
+                ByteBufCodecs.INT, Fx::arg,
+                Fx::new);
+
+        @Override
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
 }
