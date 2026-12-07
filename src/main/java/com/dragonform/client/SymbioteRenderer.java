@@ -118,8 +118,11 @@ public final class SymbioteRenderer {
         int n = data.tentacleCount();
 
         float lean = 0.28f + (sprint ? 0.25f * moving : 0f) + (air ? 0.1f : 0f) + (feeding ? 0.12f : 0f);
-        float swing = Mth.cos(limbPos * 0.6662f) * 0.9f * moving;
-        float bob = Math.abs(Mth.sin(limbPos * 0.6662f)) * 0.04f * moving;
+        float gait = limbPos * 0.6662f;
+        float stride = (sprint ? 1.25f : 0.9f) * moving;
+        float bob = -Math.abs(Mth.sin(gait)) * (sprint ? 0.07f : 0.045f) * moving;
+        float twist = Mth.cos(gait) * (sprint ? 0.2f : 0.12f) * moving;
+        float roll = Mth.sin(gait) * (sprint ? 0.07f : 0.045f) * moving;
 
         ps.pushPose();
         float s = player.getScale();
@@ -132,18 +135,20 @@ public final class SymbioteRenderer {
 
             // ----- ноги
             for (int side = -1; side <= 1; side += 2) {
-                float ph = side * swing;
+                float phi = gait + (side > 0 ? 0f : Mth.PI);
+                float sw = Mth.cos(phi) * stride;
+                float lift = Math.max(0f, Mth.sin(phi)) * moving;
                 ps.pushPose();
-                ps.translate(side * 0.2f, 0.95f + bob, 0f);
-                float upper = -0.4f + ph;
+                ps.translate(side * 0.2f + Mth.sin(phi) * 0.03f * moving, 0.95f + bob, 0f);
+                float upper = -0.4f + sw * 0.85f;
                 ps.mulPose(Axis.XP.rotation(upper));
                 d.box(body, -0.14f, -0.5f, -0.14f, 0.14f, 0.03f, 0.14f);
                 ps.translate(0f, -0.5f, 0f);
-                float knee = 0.8f + Math.max(0f, -ph) * 0.7f;
+                float knee = 0.8f + lift * (sprint ? 1.1f : 0.8f) + Math.max(0f, -sw) * 0.25f;
                 ps.mulPose(Axis.XP.rotation(knee));
                 d.box(body, -0.1f, -0.5f, -0.1f, 0.1f, 0.03f, 0.1f);
                 ps.translate(0f, -0.5f, 0f);
-                ps.mulPose(Axis.XP.rotation(-(upper + knee)));
+                ps.mulPose(Axis.XP.rotation(-(upper + knee) + lift * 0.45f));
                 d.box(body, -0.12f, -0.06f, -0.08f, 0.12f, 0.04f, 0.4f);
                 for (int c = -1; c <= 1; c++) {
                     d.box(TOOTH, c * 0.075f - 0.025f, -0.04f, 0.36f, c * 0.075f + 0.025f, 0.02f, 0.56f);
@@ -155,6 +160,8 @@ public final class SymbioteRenderer {
             ps.pushPose();
             ps.translate(0f, 0.95f + bob, 0f);
             ps.mulPose(Axis.XP.rotation(lean));
+            ps.mulPose(Axis.YP.rotation(twist));
+            ps.mulPose(Axis.ZP.rotation(roll));
             float breath = Mth.sin(age * 0.08f) * 0.01f;
             d.box(body, -0.27f, 0f, -0.2f, 0.27f, 0.35f, 0.2f);
             d.box(body, -0.46f - breath, 0.3f, -0.27f, 0.46f + breath, 0.82f, 0.3f + breath);
@@ -171,14 +178,15 @@ public final class SymbioteRenderer {
             for (int side = -1; side <= 1; side += 2) {
                 ps.pushPose();
                 ps.translate(side * 0.6f, 0.72f, 0.02f);
+                float armSw = Mth.cos(gait + (side > 0 ? Mth.PI : 0f)) * stride;
                 float armX = feeding ? -1.1f + Mth.sin(age * 0.5f + side) * 0.1f
-                        : -0.3f - side * swing * 0.8f;
+                        : -0.3f + armSw * 0.9f + Mth.sin(age * 0.05f + side) * 0.03f;
                 float armZ = side * (0.18f + (lash >= 0f ? 0.9f : 0f));
                 ps.mulPose(Axis.XP.rotation(armX));
                 ps.mulPose(Axis.ZP.rotation(armZ));
                 d.box(body, -0.12f, -0.5f, -0.12f, 0.12f, 0.1f, 0.12f);
                 ps.translate(0f, -0.5f, 0f);
-                ps.mulPose(Axis.XP.rotation(-0.55f - (feeding ? 0.3f : 0f)));
+                ps.mulPose(Axis.XP.rotation(-0.55f - (feeding ? 0.3f : 0f) - Math.max(0f, armSw) * 0.7f));
                 d.box(body, -0.1f, -0.5f, -0.1f, 0.1f, 0.03f, 0.1f);
                 d.box(body, -0.14f, -0.66f, -0.13f, 0.14f, -0.48f, 0.13f);
                 for (int c = -1; c <= 1; c++) {
@@ -191,7 +199,7 @@ public final class SymbioteRenderer {
             ps.pushPose();
             ps.translate(0f, 0.82f, 0.1f);
             ps.mulPose(Axis.XP.rotation(-lean * 0.7f + headPitch * Mth.DEG_TO_RAD * 0.6f + (feeding ? 0.2f : 0f)));
-            ps.mulPose(Axis.YP.rotation(-netHeadYaw * Mth.DEG_TO_RAD));
+            ps.mulPose(Axis.YP.rotation(-netHeadYaw * Mth.DEG_TO_RAD - twist * 0.8f));
             d.box(body, -0.16f, -0.1f, -0.12f, 0.16f, 0.14f, 0.14f);
             d.box(body, -0.27f, 0.12f, -0.26f, 0.27f, 0.58f, 0.3f);
             d.box(body, -0.28f, 0.46f, 0.16f, 0.28f, 0.6f, 0.34f);
@@ -284,21 +292,21 @@ public final class SymbioteRenderer {
                                 b0 * base.z + b1 * p1.z + b2 * p2.z + b3 * targetLocal.z);
                     }
                 } else {
-                    float amp = target != null ? 1.8f : 1f + 0.8f * moving;
-                    float time = age * 0.12f * (target != null ? 2f : 1f + moving);
+                    float amp = (target != null ? 1.4f : 1f) + 0.5f * moving;
+                    float time = age * 0.07f * (target != null ? 1.8f : 1f + 0.6f * moving);
                     float yaw = side * (0.35f + 0.25f * row);
-                    float pitch = 0.5f - 0.1f * row;
+                    float pitch = 0.75f - 0.12f * row;
                     pts[0].set(base);
                     for (int j = 1; j < K; j++) {
-                        yaw += Mth.sin(time * 6f + phase + j * 0.6f) * 0.3f * amp;
-                        pitch += Mth.cos(time * 5f + phase * 1.3f + j * 0.5f) * 0.18f * amp + 0.1f;
-                        pitch = Mth.clamp(pitch, -1.3f, 1.4f);
+                        yaw += Mth.sin(time + phase - j * 0.5f) * 0.085f * amp;
+                        pitch += Mth.cos(time * 0.8f + phase * 1.3f - j * 0.4f) * 0.06f * amp - 0.09f;
+                        pitch = Mth.clamp(pitch, -1.2f, 1.4f);
                         float cp = Mth.cos(pitch);
                         pts[j].set(pts[j - 1]).add(Mth.sin(yaw) * cp * SEG, Mth.sin(pitch) * SEG, -Mth.cos(yaw) * cp * SEG);
                     }
                 }
                 for (int j = 0; j < K - 1; j++) {
-                    float r = 0.075f * (1f - j / (float) (K - 1) * 0.65f) + 0.015f;
+                    float r = 0.06f * (1f - j / (float) (K - 1) * 0.65f) + 0.012f;
                     d.seg(j >= K - 4 ? accent : body, pts[j], pts[j + 1], r);
                 }
             }
